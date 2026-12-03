@@ -99,6 +99,25 @@ header{grid-column:1/-1;grid-row:1;display:flex;align-items:center;gap:var(--s-2
 .autoSw[aria-checked=true] i{background:var(--c-amber)}
 .autoSw[aria-checked=true] i::after{transform:translateX(1em);background:var(--c-text)}
 .mockbadge{font-size:var(--t-xs);font-weight:800;letter-spacing:.08em;color:var(--c-bg);background:var(--c-amber);border-radius:var(--r-sm);padding:.15em .45em}
+#unitQa{position:absolute;inset:2.2rem 1rem .7rem;display:flex;flex-direction:column;justify-content:center;gap:.55rem;z-index:3;overflow:auto}
+#unitQa[hidden]{display:none}
+#unitQa p{margin:0;color:var(--c-mute);font-size:var(--t-sm)}
+#qaPicker{display:flex;gap:.4rem;align-items:center}
+#qaPicker .btn{flex:1;padding:.5em}
+#qaPicker [aria-pressed=true]{border-color:var(--c-sky);background:var(--a-sky-12);color:var(--c-sky-2)}
+#unitQa .qaRow{display:flex;gap:.6rem;align-items:center}
+#unitQa .qaRow .hold{flex:1;min-height:3.4rem;font-size:var(--t-xl)}
+#qaAxis{width:8rem}
+#qaInputs,#qaFaultInputs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.35rem}
+#qaFaultInputs[hidden]{display:none}
+#qaInputs span,#qaFaultInputs span{font-size:var(--t-sm);padding:.3rem .5rem;border:1px solid var(--c-line);border-radius:var(--r-sm);background:var(--c-bg-2)}
+#qaInputs [data-level="0"],#qaFaultInputs [data-level="0"]{border-color:var(--a-ok-50)}
+#qaLink{margin-left:auto;color:var(--c-ok-2);font-size:var(--t-sm)}
+#qaBadge{white-space:nowrap;flex:none}
+#app.unit-qa .side{display:none}
+#app.unit-qa #mapCard{grid-column:1/3;opacity:1}
+#app.unit-qa #mapSvg,#app.unit-qa #mapReadout{visibility:hidden}
+#app.unit-qa #mapHint,#app.unit-qa #mapBadge{display:none}
 
 /* ---------- 카드 공통 ---------- */
 .card{background:var(--c-panel);border:1px solid var(--c-line);border-radius:var(--r-lg);position:relative;overflow:hidden;min-height:0;min-width:0;animation:reveal .5s var(--ease) backwards;transition:opacity var(--dur)}
@@ -248,6 +267,7 @@ header{grid-column:1/-1;grid-row:1;display:flex;align-items:center;gap:var(--s-2
     <span class="state" id="statePill" data-s="OFF">연결 안 됨</span>
     <button class="conn" id="connBtn" data-c="off" type="button"><i></i><span id="connText">기기 연결</span></button>
     <span class="mockbadge" id="mockBadge" hidden>MOCK</span>
+    <span class="mockbadge" id="qaBadge" hidden>UNIT QA</span>
     <div class="chips num">
       <span class="chip" id="chipYaw">요<b>—</b></span>
       <span class="chip" id="chipReach">뻗기<b>—</b></span>
@@ -259,7 +279,26 @@ header{grid-column:1/-1;grid-row:1;display:flex;align-items:center;gap:var(--s-2
   </header>
 
   <section class="card" id="mapCard" aria-label="위치 패드">
-    <span class="title">① 위치 패드 · 요 + 뻗기</span><span class="hint" id="mapHint"></span>
+    <span class="title" id="mapTitle">① 위치 패드 · 요 + 뻗기</span><span class="hint" id="mapHint"></span>
+    <div id="unitQa" hidden>
+      <div id="qaPicker" role="group" aria-label="구동할 유닛 선택">
+        <button class="btn" id="qaPick-yaw" type="button" aria-pressed="false" data-unit="yaw">요 YAW</button>
+        <button class="btn" id="qaPick-reach" type="button" aria-pressed="false" data-unit="reach">뻗기</button>
+        <button class="btn" id="qaPick-canopy" type="button" aria-pressed="false" data-unit="canopy">캐노피</button>
+        <button class="btn" id="qaPick-lift" type="button" aria-pressed="false" data-unit="lift">접기</button>
+        <button class="btn btn-ghost" id="qaNone" type="button">전체 해제</button>
+      </div>
+      <p>선택한 유닛만 구동 · 해당 리밋과 비상정지는 항상 감시 · 자동 제어 금지</p>
+      <div class="qaRow">
+        <select id="qaAxis" aria-label="조작할 축"><option value="yaw">요 YAW</option><option value="reach">뻗기</option><option value="canopy">캐노피</option><option value="lift">접기</option></select>
+        <button class="btn hold" id="qaMinus" type="button" data-axis="yaw" data-s="-1" disabled>YAW −</button>
+        <button class="btn hold" id="qaPlus" type="button" data-axis="yaw" data-s="1" disabled>YAW +</button>
+      </div>
+      <div class="qaRow"><button class="btn btn-sm" id="qaHome" type="button" disabled>YAW 원점 찾기 시작</button><span id="qaLink" data-link="off">BLE 연결 안 됨</span></div>
+      <p>누르는 동안 이동 · 떼면 감속 정지 · 원점은 버튼으로만 시작</p>
+      <div id="qaInputs" aria-label="센서 원시 입력"></div>
+      <p>센서 단독 시험 가능 · NC LOW=정상 / 뻗기 원점 HIGH=감지 / 홀 LOW=감지</p>
+    </div>
     <div class="autobar num" id="autoBar"><span id="autoLine"></span></div>
     <svg id="mapSvg" role="application" aria-label="위에서 본 지도. 누른 채 끌면 그 방향으로 캐노피가 이동" preserveAspectRatio="none">
       <defs>
@@ -309,8 +348,9 @@ header{grid-column:1/-1;grid-row:1;display:flex;align-items:center;gap:var(--s-2
   <button id="stop" type="button" aria-label="정지">STOP<small id="stopSub">항상 누를 수 있음</small></button>
 
   <section id="fault" aria-live="assertive">
-    <h2>⚠ 고장 정지 <span>FAULT</span></h2>
+    <h2>⚠ 고장 정지 <span>FAULT</span><button class="btn btn-sm" id="qaClearFault" type="button" hidden>QA 유닛 전체 해제</button></h2>
     <ul class="faultList" id="faultList"></ul>
+    <div id="qaFaultInputs" hidden></div>
     <div class="faultSteps">
       <div class="faultStep">
         <h3>1. 리밋에서 빼내기 (recover · 1회 소량)</h3>
@@ -347,12 +387,12 @@ header{grid-column:1/-1;grid-row:1;display:flex;align-items:center;gap:var(--s-2
           <div class="row"><button class="btn" id="timeBtn" type="button">지금 UTC 보내기</button></div></div>
         <div class="step" id="st-yaw"><h3><i>2</i>요 원점</h3><p>홀 센서로 요 원점을 잡습니다. 원점은 −95°, 이후 + 방향만 움직일 수 있습니다.</p><div class="v" id="homePhase">IDLE</div>
           <div class="row"><button class="btn" id="homeBtn" type="button">원점 잡기 (home yaw)</button></div></div>
-        <div class="step" id="st-reach"><h3><i>3</i>뻗기 기준</h3><p>팔을 끝까지 접은 자세(600 mm)로 맞춘 뒤 기준으로 선언합니다.</p><div class="v" id="wReach">—</div>
-          <div class="row"><button class="btn hold" data-axis="reach" data-s="-1" type="button">◀ 접기</button><button class="btn hold" data-axis="reach" data-s="1" type="button">펴기 ▶</button><button class="btn btn-primary" id="zeroReach" type="button">여기가 600 mm</button></div></div>
-        <div class="step" id="st-canopy"><h3><i>4</i>캐노피 기준</h3><p>캐노피를 팔과 나란한 정면(0°)에 맞춘 뒤 기준으로 선언합니다.</p><div class="v" id="wCanopy">—</div>
-          <div class="row"><button class="btn hold" data-axis="canopy" data-s="-1" type="button">⟲</button><button class="btn hold" data-axis="canopy" data-s="1" type="button">⟳</button><button class="btn btn-primary" id="zeroCanopy" type="button">여기가 0°</button></div></div>
+        <div class="step" id="st-reach"><h3><i>3</i>뻗기 원점</h3><p>팔을 접는 쪽으로 움직여 원점 리밋(IO17)에서 멈추고 600 mm로 잡습니다.</p><div class="v" id="wReach">—</div>
+          <div class="row"><button class="btn" id="homeReach" type="button">원점 잡기 (home reach)</button></div></div>
+        <div class="step" id="st-canopy"><h3><i>4</i>캐노피 원점</h3><p>캐노피를 ⟲ 방향으로 돌려 홀 센서(IO35)에서 멈추고 0°로 잡습니다. 최대 한 바퀴(370°) 돕니다.</p><div class="v" id="wCanopy">—</div>
+          <div class="row"><button class="btn" id="homeCanopy" type="button">원점 잡기 (home canopy)</button></div></div>
         <div class="step" id="st-lift"><h3><i>5</i>접기 기준</h3><p>기준 자세(너트 0 mm)로 맞춘 뒤 선언합니다. 범위 미검증 축이라 리밋 스위치만 보호합니다.</p><div class="v" id="wLift">—</div>
-          <div class="row"><button class="btn hold" data-axis="lift" data-s="-1" type="button">▼</button><button class="btn hold" data-axis="lift" data-s="1" type="button">▲</button><button class="btn btn-primary" id="zeroLift" type="button">여기가 0°</button></div></div>
+          <div class="row"><button class="btn hold" data-axis="lift" data-s="-1" type="button">▼</button><button class="btn hold" data-axis="lift" data-s="1" type="button">▲</button><button class="btn btn-primary" id="zeroLift" type="button">여기가 0 mm</button></div></div>
       </div>
     </div>
 
@@ -414,9 +454,9 @@ header{grid-column:1/-1;grid-row:1;display:flex;align-items:center;gap:var(--s-2
 const CFG = {
   AXES: ['yaw', 'reach', 'canopy', 'lift'],
   A: {
-    yaw:    { label: '요',     unit: '°',  min: -89,  max: 46,   vmax: 0.5, jog: 0.5, home: -95, spu: 1600 * 4.8 / 360, verified: true,  hasHome: true  },
-    reach:  { label: '뻗기',   unit: 'mm', min: 600,  max: 1840, vmax: 20, jog: 10, home: 600, spu: 1600 / 64,  verified: true,  hasHome: false },
-    canopy: { label: '캐노피', unit: '°',  min: -180, max: 180,  vmax: 1,  jog: 1,  home: 0,   spu: 1600 * 2.8125 / 360, verified: true,  hasHome: false },
+    yaw:    { label: '요',     unit: '°',  min: -89,  max: 46,   vmax: 0.5, jog: 0.5, home: -95, spu: 1600 * 4.8 / 360, verified: true,  hasHome: true, hseek: 160, hback: 3 },
+    reach:  { label: '뻗기',   unit: 'mm', min: 600,  max: 1840, vmax: 20, jog: 10, home: 600, spu: 1600 / 64,  verified: true,  hasHome: true, hseek: 1300, hback: 10 },
+    canopy: { label: '캐노피', unit: '°',  min: -180, max: 180,  vmax: 1,  jog: 1,  home: 0,   spu: 1600 * 2.8125 / 360, verified: true,  hasHome: true, hseek: 370, hback: 3 },
     lift:   { label: '접기',   unit: 'mm', min: 0,    max: 0,    vmax: 3,  jog: 3,  home: 0,   spu: 1600 / 1.5, verified: false, hasHome: false },
   },
   LIFT_JOGV_SCALE: 0.25, JOGV_WINDOW_S: 0.5, JOGV_EXPIRY_MS: 300, DEADZONE: 0.1, LINK_SILENCE_MS: 1000, LINE_MAX: 95,
@@ -425,10 +465,11 @@ const CFG = {
   AUTO: { H: 2245.4, Z_LO: 850, Z_HI: 1350, MIN_ALT: 30, PERIOD_MS: 120000, TH_YAW: 0.5, TH_REACH: 20, TH_HEAD: 1, YAW_SIGN: 1, AZ: [0, 360], DIST: [0, 3000], BEAR: 180 },
   BLE: { name: 'AvoidSun', svc: '6e400001-b5a3-f393-e0a9-e50e24dcca9e', rx: '6e400002-b5a3-f393-e0a9-e50e24dcca9e', tx: '6e400003-b5a3-f393-e0a9-e50e24dcca9e' },
 };
-const FAULT_BITS = { ESTOP: 1, 'LIM_YAW+': 2, 'LIM_YAW-': 4, LIM_LIFT: 8, WATCHDOG: 16, HOMING: 32, OVERRUN: 64, CONFIG: 128 };
+const FAULT_BITS = { ESTOP: 1, 'LIM_YAW+': 2, 'LIM_YAW-': 4, LIM_FOLD_UP: 8, WATCHDOG: 16, HOMING: 32, OVERRUN: 64, CONFIG: 128, LIM_FOLD_DOWN: 256 };
+const FOLD_UP_DIR = 1;  // config.h FOLD_UP_DIR: lift sign toward FOLD-UP (unverified on hardware)
 const FAULT_KO = {
   ESTOP: '비상정지 입력이 열렸습니다', 'LIM_YAW+': '요가 + 방향 리밋 스위치에 닿았습니다', 'LIM_YAW-': '요가 − 방향 리밋 스위치에 닿았습니다',
-  LIM_LIFT: '접기 리밋 스위치(위·아래 직렬)가 열렸습니다', WATCHDOG: '워치독으로 재시작되었습니다', HOMING: '요 원점 잡기에 실패했습니다',
+  LIM_FOLD_UP: '접기 위쪽 리밋 스위치가 열렸습니다', LIM_FOLD_DOWN: '접기 아래쪽 리밋 스위치가 열렸습니다', WATCHDOG: '워치독으로 재시작되었습니다', HOMING: '요 원점 잡기에 실패했습니다',
   OVERRUN: '제어 루프가 50 ms를 넘겨 지연되었습니다', CONFIG: '펌웨어 설정 오류 — 개발자 확인 필요 (reset 불가)',
 };
 // 자동 상태 줄 문구 (상태줄 auto 필드의 code별). RUN 문구는 Auto.text가 만든다.
@@ -436,7 +477,7 @@ const AUTO_KO = { LOW: '해가 낮아 대기', RANGE: '범위 끝 · 일부만 �
 const AUTO_OFF_KO = { stop: '정지', fault: '고장', 'move refused': '이동이 거부됨' };   // INFO auto off - <이유>. 그 밖의 이유는 수동 명령 이름이다.
 const ERR_KO = {
   FAULT_LATCHED: '고장이 걸려 있어 거부됨', BUSY: '다른 동작이 진행 중', NOT_HOMED: '원점이 없어 거부됨', OUT_OF_RANGE: '범위 끝 (더 갈 수 없음)',
-  AUTO_LOCKED: '자동 모드 잠김', NO_HOME_SENSOR_USE_ZERO: '이 축은 home 대신 zero', HAS_HOME_SENSOR_USE_HOME: '요는 zero 대신 home yaw',
+  AUTO_LOCKED: '자동 모드 잠김', NO_HOME_SENSOR_USE_ZERO: '이 축은 home 대신 zero', HAS_HOME_SENSOR_USE_HOME: '이 축은 zero 대신 home',
   NOT_FAULTED: '고장 상태가 아님', RECOVERY_NOT_ALLOWED: '그 방향으로는 복구 불가', 'line too long': '줄이 너무 깁니다 (95바이트)',
   TIME_UNSET: AUTO_KO.NOTIME, 'site az must be 0..360': '설치 방위는 0~360°', 'table out of range': '테이블 값이 범위 밖',
 };
@@ -555,19 +596,21 @@ class BleTransport {
  * ===================================================================== */
 class MockDevice {
   constructor() {
+    this.qaMode = new URLSearchParams(location.search).has('qa');
     this.onBytes = null; this.onClose = null; this.connected = false; this.timer = null; this.name = '모의 기기';
     this.site = 0; this.table = { dist: 1100, bearing: 0 };            // Preferences에 저장되는 값: 재부팅해도 남는다
     this.autoPeriod = CFG.AUTO.PERIOD_MS; this.skyPin = null;          // 시험용 설정 (__mock.setAutoPeriod, __mock.setSun)
     this.boot();
   }
   boot() {
+    this.qaUnits = []; this.sensorLevels = {}; this.qaInputsShown = '';
     this.pos = { yaw: 0, reach: 0, canopy: 0, lift: 0 };
-    this.off = { yaw: -90, lift: 0 };                 // 물리각 = 표시각 + off (홀 센서는 물리 −95°)
+    this.off = { yaw: -90, reach: 900, canopy: 40, lift: 0 };  // 물리값 = 표시값 + off (원점 센서: 요 −95°, 뻗기 600 mm, 캐노피 0°)
     this.mv = {}; for (const a of CFG.AXES) this.mv[a] = { target: null, speed: 0, dir: 0, kind: '' };
     this.homed = { yaw: false, reach: false, canopy: false, lift: false };
-    this.faults = 0; this.forced = { estop: false, yawPos: false, yawNeg: false, lift: false };
+    this.faults = 0; this.forced = { estop: false, yawPos: false, yawNeg: false, foldUp: false, foldDown: false };
     this.homing = { phase: 'IDLE' }; this.hold = { on: false, target: 0, last: null, atLimit: false };
-    this.jogvLast = {}; this.jogvMask = 0; this.jogvSlew = 0; this.liftDir = 0; this.liftTripDir = 0;
+    this.jogvLast = {}; this.jogvMask = 0; this.jogvSlew = 0;
     this.timeKnown = false; this.timeBase = 0; this.timeMs = 0; this.lastRxMs = now(); this.silenceReported = false;
     this.rxLine = ''; this.rxOver = false; this.statusAcc = 0; this.lastTick = now(); this.choldErr = '';
     this.auto = { on: false, last: 0, code: 'NOTIME', alt: 0, yaw: 0, reach: 0, head: 0, shift: 0 };
@@ -593,16 +636,26 @@ class MockDevice {
   }
   /* --- 물리 모델 --- */
   bit(a) { return 1 << CFG.AXES.indexOf(a); }
+  unitOn(a) { return !this.qaMode || this.qaUnits.includes(a); }
+  qaInfo() { this.emit('INFO qa ' + (this.qaMode ? this.qaUnits.join(',') || 'none' : 'off')); }
+  qaInputs() {
+    const i = this.inputs();
+    const levels = { yp: +!i.yawPosOk, yn: +!i.yawNegOk, fu: +!i.foldUpOk, fd: +!i.foldDownOk,
+      rh: +this.homeSensor('reach'), yh: +!this.homeSensor('yaw'), ch: +!this.homeSensor('canopy'), es: +!i.estopOk };
+    Object.assign(levels, this.sensorLevels);
+    return 'INFO qa in ' + Object.entries(levels).map(([k, v]) => k + '=' + v).join(' ');
+  }
   phys(a) { return this.pos[a] + (this.off[a] || 0); }
-  hall() { return this.phys('yaw') <= -95; }
-  inputs() { const y = this.phys('yaw'), l = this.phys('lift'); return { estopOk: !this.forced.estop, yawPosOk: !(this.forced.yawPos || y > 50), yawNegOk: !(this.forced.yawNeg || y < -100), liftOk: !(this.forced.lift || l < -10 || l > 100) }; }
+  // 원점 센서(main.cpp homeSensorActive): 요 홀 −95° 이하, 뻗기 리밋 600 mm 이하, 캐노피 홀 0° 부근(한 바퀴마다)
+  homeSensor(a) { const key = { yaw: 'yh', reach: 'rh', canopy: 'ch' }[a]; if (key in this.sensorLevels) return this.sensorLevels[key] === (a === 'reach' ? 1 : 0); const p = this.phys(a); if (a === 'yaw') return p <= -95; if (a === 'reach') return p <= 600; const d = ((p % 360) + 360) % 360; return d <= 0.5 || d >= 359.5; }
+  inputs() { const y = this.phys('yaw'), l = this.phys('lift'); return { estopOk: !this.forced.estop, yawPosOk: !(this.forced.yawPos || y > 50), yawNegOk: !(this.forced.yawNeg || y < -100), foldUpOk: !(this.forced.foldUp || FOLD_UP_DIR * l > 100), foldDownOk: !(this.forced.foldDown || FOLD_UP_DIR * l < -10) }; }
   running(a) { return this.mv[a].target !== null; }
   anyRunning() { return CFG.AXES.some(a => this.running(a)); }
   moveTo(a, target, speed, kind) {
     const m = this.mv[a]; if (Math.abs(target - this.pos[a]) < 1e-9) { m.target = null; return; }
     m.target = target; m.speed = Math.max(speed, 1e-6); m.dir = target > this.pos[a] ? 1 : -1; m.kind = kind;
     if (kind !== 'jogv' && kind !== 'hold') { this.jogvMask &= ~this.bit(a); }
-    if (a === 'lift') this.liftDir = m.dir;
+
   }
   stopMove(a) { this.mv[a].target = null; }
   forceStopAll() { for (const a of CFG.AXES) this.stopMove(a); this.jogvMask = 0; }
@@ -610,18 +663,23 @@ class MockDevice {
   dropTrust() { for (const a of CFG.AXES) this.homed[a] = false; this.homingActive = false; this.homing.phase = 'IDLE'; }
   latch(bits) {
     const fresh = bits & ~this.faults; if (!fresh) return;
-    if (fresh & FAULT_BITS.LIM_LIFT) this.liftTripDir = this.liftDir;
+
     this.faults |= bits; this.dropTrust(); this.forceStopAll(); this.hold.on = false; this.autoDrop('fault'); this.emit('FAULT ' + this.faultNames());
   }
   faultNames() { const n = []; for (const k in FAULT_BITS) if (this.faults & FAULT_BITS[k]) n.push(k); return n.length ? n.join(',') : 'NONE'; }
-  state() { return this.faults ? 'FAULT' : this.homingActive ? 'HOMING' : CFG.AXES.every(a => this.homed[a]) ? 'READY' : 'UNHOMED'; }
+  state() { const axes = this.qaMode ? this.qaUnits : CFG.AXES; return this.faults ? 'FAULT' : this.homingActive ? 'HOMING' : (axes.length && axes.every(a => this.homed[a])) ? 'READY' : 'UNHOMED'; }
   tick() {
     const t = now(); const dt = Math.min((t - this.lastTick) / 1000, 0.25); this.lastTick = t;
     const inp = this.inputs(); let add = 0;
-    if (!inp.estopOk) add |= FAULT_BITS.ESTOP; if (!inp.yawPosOk) add |= FAULT_BITS['LIM_YAW+']; if (!inp.yawNegOk) add |= FAULT_BITS['LIM_YAW-']; if (!inp.liftOk) add |= FAULT_BITS.LIM_LIFT;
+    if (!inp.estopOk) add |= FAULT_BITS.ESTOP;
+    if (this.unitOn('yaw') && !inp.yawPosOk) add |= FAULT_BITS['LIM_YAW+'];
+    if (this.unitOn('yaw') && !inp.yawNegOk) add |= FAULT_BITS['LIM_YAW-'];
+    if (this.unitOn('lift') && !inp.foldUpOk) add |= FAULT_BITS.LIM_FOLD_UP;
+    if (this.unitOn('lift') && !inp.foldDownOk) add |= FAULT_BITS.LIM_FOLD_DOWN;
+    if (this.qaMode) { const line = this.qaInputs(); if (line !== this.qaInputsShown) { this.qaInputsShown = line; this.emit(line); } }
     if (add & ~this.faults) this.latch(add);
     if (this.forced.estop) this.forced.estop = false;            // 비상정지는 순간 입력으로 흉내: 래치만 남는다
-    if (!this.running('lift')) this.liftDir = 0;
+
     if (this.homingActive) this.homeTick();
     // 무신호 정지는 폰이 시킨 움직임만 대상이다. 자동이 스스로 움직이는 것은 세지 않는다.
     if (this.connected && ((!this.auto.on && this.anyRunning()) || this.homingActive) && t - this.lastRxMs > CFG.LINK_SILENCE_MS) {
@@ -645,26 +703,26 @@ class MockDevice {
     if (this.statusAcc >= CFG.STATUS_MS) { this.statusAcc = 0; this.emit(this.statusLine()); }
   }
   onDone(a, kind) {
-    if (kind === 'recover') { if (a === 'yaw') { this.forced.yawPos = false; this.forced.yawNeg = false; } if (a === 'lift') this.forced.lift = false; }
+    if (kind === 'recover') { if (a === 'yaw') { this.forced.yawPos = false; this.forced.yawNeg = false; } if (a === 'lift') { this.forced.foldUp = false; this.forced.foldDown = false; } }
   }
   statusLine() {
     const h = CFG.AXES.map(a => this.homed[a] ? '1' : '0').join(''), r = CFG.AXES.map(a => this.running(a) ? '1' : '0').join('');
     return `S ${this.state()} ${this.faultNames()} ${f1(this.pos.yaw)} ${f1(this.pos.reach)} ${f1(this.pos.canopy)} ${f1(this.pos.lift)} ${h} ${r} ${this.homing.phase} ${this.hold.on ? 'H' + f1(this.hold.target) : '-'} ${this.autoField()}`;
   }
-  /* --- 원점(요 홀 센서) --- */
-  homeStart() {
-    this.homingActive = true; this.hold.on = false;
-    if (this.hall()) { this.homing.phase = 'BACKOFF'; this.moveTo('yaw', this.pos.yaw + 3, CFG.A.yaw.jog / 4, 'home'); }
-    else { this.homing.phase = 'SEEK_FAST'; this.moveTo('yaw', this.pos.yaw - 160, CFG.A.yaw.jog, 'home'); }
+  /* --- 원점(homing.cpp: 빠른 탐색 → 후퇴 → 느린 재탐색, 항상 − 방향) --- */
+  homeStart(a) {
+    const c = CFG.A[a]; this.homingActive = true; this.homing.axis = a; if (a === 'canopy') this.hold.on = false;
+    if (this.homeSensor(a)) { this.homing.phase = 'BACKOFF'; this.moveTo(a, this.pos[a] + c.hback, c.jog / 4, 'home'); }
+    else { this.homing.phase = 'SEEK_FAST'; this.moveTo(a, this.pos[a] - c.hseek, c.jog, 'home'); }
   }
   homeTick() {
-    const h = this.homing, mv = this.running('yaw');
+    const h = this.homing, a = h.axis, c = CFG.A[a], mv = this.running(a), on = this.homeSensor(a);
     switch (h.phase) {
-      case 'SEEK_FAST': if (this.hall()) { h.phase = 'STOP_FAST'; this.stopMove('yaw'); } else if (!mv) h.phase = 'FAILED'; break;
-      case 'STOP_FAST': if (!mv) { h.phase = 'BACKOFF'; this.moveTo('yaw', this.pos.yaw + 3, CFG.A.yaw.jog / 4, 'home'); } break;
-      case 'BACKOFF': if (!mv) { if (this.hall()) h.phase = 'FAILED'; else { h.phase = 'SEEK_SLOW'; this.moveTo('yaw', this.pos.yaw - 6, CFG.A.yaw.jog / 4, 'home'); } } break;
-      case 'SEEK_SLOW': if (this.hall()) { h.phase = 'STOP_SLOW'; this.stopMove('yaw'); } else if (!mv) h.phase = 'FAILED'; break;
-      case 'STOP_SLOW': if (!mv) { h.phase = 'DONE'; const ph = this.phys('yaw'); this.pos.yaw = -95; this.off.yaw = ph + 95; this.homed.yaw = true; this.homingActive = false; this.emit('OK yaw homed'); } break;
+      case 'SEEK_FAST': if (on) { h.phase = 'STOP_FAST'; this.stopMove(a); } else if (!mv) h.phase = 'FAILED'; break;
+      case 'STOP_FAST': if (!mv) { h.phase = 'BACKOFF'; this.moveTo(a, this.pos[a] + c.hback, c.jog / 4, 'home'); } break;
+      case 'BACKOFF': if (!mv) { if (on) h.phase = 'FAILED'; else { h.phase = 'SEEK_SLOW'; this.moveTo(a, this.pos[a] - 2 * c.hback, c.jog / 4, 'home'); } } break;
+      case 'SEEK_SLOW': if (on) { h.phase = 'STOP_SLOW'; this.stopMove(a); } else if (!mv) h.phase = 'FAILED'; break;
+      case 'STOP_SLOW': if (!mv) { h.phase = 'DONE'; const ph = this.phys(a); this.pos[a] = c.home; this.off[a] = ph - c.home; this.homed[a] = true; this.homingActive = false; this.emit(`OK ${a} homed`); } break;
     }
     if (h.phase === 'FAILED') { this.homingActive = false; this.latch(FAULT_BITS.HOMING); }
   }
@@ -673,6 +731,18 @@ class MockDevice {
     const t = line.trim().split(/[ \t]+/).filter(Boolean); const verb = t[0], a1 = t[1], a2 = t[2];
     if (!verb) return this.emit('ERR empty');
     if (t.length > 3) return this.emit('ERR too many arguments');
+    if (verb === 'qa') {
+      if (a2) return this.emit('ERR too many arguments');
+      if (!a1) return this.qaInfo();
+      if (!this.qaMode) return this.emit('ERR QA_UNIT_OFF');
+      const units = a1 === 'none' ? [] : a1.split(',');
+      if (units.some(a => !CFG.AXES.includes(a))) return this.emit('ERR qa takes none or yaw,reach,canopy,lift');
+      if (this.anyRunning() || this.homingActive) return this.emit('ERR BUSY');
+      this.qaUnits = CFG.AXES.filter(a => units.includes(a));
+      for (const a of CFG.AXES) if (!this.unitOn(a)) this.homed[a] = false;
+      this.qaInfo(); this.emit(this.qaInputs()); return;
+    }
+    if (this.qaMode && ((['jog', 'recover', 'move', 'home', 'zero', 'jogv'].includes(verb) && !this.unitOn(a1)) || (verb === 'auto' && a1 === 'on') || (verb === 'chold' && a1 !== 'off'))) return this.emit('ERR QA_UNIT_OFF');
     const simple = ['help', 'status', 'stop', 'reset', 'hb'];
     if (simple.includes(verb)) { if (a1) return this.emit('ERR no arguments expected'); return this['c_' + verb](); }
     if (['jog', 'recover', 'move', 'home', 'zero', 'jogv'].includes(verb)) {
@@ -721,8 +791,10 @@ class MockDevice {
     }
     return this.emit("ERR unknown command, try 'help'");
   }
-  c_help() { ['status | stop | reset | jog <axis> <delta> | recover <axis> <delta> | move <axis> <pos>', 'home yaw | zero <reach|canopy|lift> | time <ISO-UTC>', 'jogv <axis> <-1..1> (hold, resend every 100 ms) | hb | chold <deg>|off', 'auto [on|off] | site [az <0..360>] | table [<0..3000 mm> <-180..180 deg>]', 'axes: yaw(deg) reach(mm) canopy(deg) lift(deg)'].forEach(l => this.emit(l)); }
+  c_help() { ['status | stop | reset | jog <axis> <delta> | recover <axis> <delta> | move <axis> <pos>', 'home <yaw|reach|canopy> | zero lift | time <ISO-UTC>', 'jogv <axis> <-1..1> (hold, resend every 100 ms) | hb | chold <deg>|off', 'auto [on|off] | site [az <0..360>] | table [<0..3000 mm> <-180..180 deg>]', 'axes: yaw(deg) reach(mm) canopy(deg) lift(deg)'].forEach(l => this.emit(l)); }
   c_status() {
+    this.qaInfo();
+    if (this.qaMode) this.emit(this.qaInputs());
     this.emit(`state=${this.state()} faults=${this.faultNames()}`);
     for (const a of CFG.AXES) this.emit(`  ${a.padEnd(6)} pos=${this.pos[a].toFixed(3)} ${a === 'reach' ? 'mm' : 'deg'} homed=${this.homed[a] ? 1 : 0} running=${this.running(a) ? 1 : 0}`);
     if (!this.timeKnown) this.emit("  time=UNSET (use 'time YYYY-MM-DDTHH:MM:SSZ')");
@@ -733,8 +805,8 @@ class MockDevice {
   c_stop() { this.autoDrop('stop'); this.stopAll(); this.emit('OK stopping'); }
   c_reset() {
     const i = this.inputs();
-    if (this.anyRunning() || (this.faults & FAULT_BITS.CONFIG) || !i.estopOk || !i.yawPosOk || !i.yawNegOk || !i.liftOk) return this.emit('ERR reset refused: inputs not healthy or motion running');
-    this.faults = 0; this.liftTripDir = 0; this.emit('OK reset - all axes UNHOMED, re-home/zero required');
+    if (this.anyRunning() || (this.faults & FAULT_BITS.CONFIG) || !i.estopOk || (this.unitOn('yaw') && (!i.yawPosOk || !i.yawNegOk)) || (this.unitOn('lift') && (!i.foldUpOk || !i.foldDownOk))) return this.emit('ERR reset refused: inputs not healthy or motion running');
+    this.faults = 0; this.emit('OK reset - all axes UNHOMED, re-home/zero required');
   }
   c_hb() {}
   rangeOk(a, u) { const c = CFG.A[a]; return c.verified && u >= c.min && u <= c.max; }
@@ -748,7 +820,7 @@ class MockDevice {
     if (!this.faults) return this.emit('ERR NOT_FAULTED');
     const dir = d > 0 ? 1 : d < 0 ? -1 : 0; let ok = false;
     if (dir && a === 'yaw' && !(this.faults & ~(FAULT_BITS['LIM_YAW+'] | FAULT_BITS['LIM_YAW-']))) { const p = this.faults & FAULT_BITS['LIM_YAW+'], n = this.faults & FAULT_BITS['LIM_YAW-']; ok = !(p && n) && (p ? dir < 0 : dir > 0); }
-    if (dir && a === 'lift' && !(this.faults & ~FAULT_BITS.LIM_LIFT)) ok = this.liftTripDir !== 0 && dir === -this.liftTripDir;
+    if (dir && a === 'lift' && !(this.faults & ~(FAULT_BITS.LIM_FOLD_UP | FAULT_BITS.LIM_FOLD_DOWN))) { const up = this.faults & FAULT_BITS.LIM_FOLD_UP, dn = this.faults & FAULT_BITS.LIM_FOLD_DOWN; ok = !(up && dn) && (up ? dir === -FOLD_UP_DIR : dir === FOLD_UP_DIR); }
     if (!ok) return this.emit('ERR RECOVERY_NOT_ALLOWED');
     this.moveTo(a, this.pos[a] + d, CFG.A[a].jog / 4, 'recover'); this.emit('OK');
   }
@@ -760,7 +832,7 @@ class MockDevice {
   c_home(a) {
     if (this.faults) return this.emit('ERR FAULT_LATCHED'); if (this.homingActive || this.anyRunning()) return this.emit('ERR BUSY');
     if (!CFG.A[a].hasHome) return this.emit('ERR NO_HOME_SENSOR_USE_ZERO');
-    this.homeStart(); this.emit('OK');
+    this.homeStart(a); this.emit('OK');
   }
   c_zero(a) {
     if (this.faults) return this.emit('ERR FAULT_LATCHED'); if (this.homingActive || this.anyRunning()) return this.emit('ERR BUSY');
@@ -838,14 +910,14 @@ class MockDevice {
     return {
       state() { return { state: self.state(), faults: self.faultNames(), pos: { ...self.pos }, homed: { ...self.homed }, running: Object.fromEntries(CFG.AXES.map(a => [a, self.running(a)])), phase: self.homing.phase, hold: { ...self.hold }, jogvMask: self.jogvMask, connected: self.connected,
         auto: { ...self.auto, field: self.autoField(), period: self.autoPeriod }, site: self.site, table: { ...self.table }, sky: self.skyPin || self.clock() >= 0 ? { ...self.sky() } : null }; },
-      ready(pose) { self.forced = { estop: false, yawPos: false, yawNeg: false, lift: false }; if (!(self.faults & FAULT_BITS.CONFIG)) self.faults = 0; if (self.faults) return self.state(); self.stopAll(); self.auto.on = false; const p = Object.assign({ yaw: -12, reach: 900, canopy: 30, lift: 15 }, pose || {}); for (const a of CFG.AXES) { self.pos[a] = p[a]; self.homed[a] = true; } self.off.yaw = 0; self.off.lift = 0; self.timeKnown = true; self.timeBase = Date.now(); self.timeMs = now(); return self.state(); },
+      ready(pose) { self.forced = { estop: false, yawPos: false, yawNeg: false, foldUp: false, foldDown: false }; if (!(self.faults & FAULT_BITS.CONFIG)) self.faults = 0; if (self.faults) return self.state(); self.stopAll(); self.auto.on = false; const p = Object.assign({ yaw: -12, reach: 900, canopy: 30, lift: 15 }, pose || {}); for (const a of CFG.AXES) { self.pos[a] = p[a]; self.homed[a] = true; } self.off.yaw = 0; self.off.lift = 0; self.timeKnown = true; self.timeBase = Date.now(); self.timeMs = now(); return self.state(); },
       set(p) { for (const a in p) if (a in self.pos) { self.stopMove(a); self.pos[a] = p[a]; } },
       inject(name) {
         if (name === 'ESTOP') self.forced.estop = true; else if (name === 'LIM_YAW+') self.forced.yawPos = true; else if (name === 'LIM_YAW-') self.forced.yawNeg = true;
-        else if (name === 'LIM_LIFT') { if (!self.liftDir) self.liftDir = 1; self.forced.lift = true; }
+        else if (name === 'LIM_FOLD_UP') self.forced.foldUp = true; else if (name === 'LIM_FOLD_DOWN') self.forced.foldDown = true;
         else if (name in FAULT_BITS) self.latch(FAULT_BITS[name]);
       },
-      release() { self.forced = { estop: false, yawPos: false, yawNeg: false, lift: false }; },
+      release() { self.forced = { estop: false, yawPos: false, yawNeg: false, foldUp: false, foldDown: false }; },
       failChold(reason) { self.choldErr = reason || ''; },
       setSun(alt, az) { self.skyPin = alt == null ? null : { alt, az }; },           // 가짜 해를 고정한다. 인자 없이 부르면 다시 mock 시계를 따른다.
       setAutoPeriod(ms) { self.autoPeriod = ms > 0 ? ms : CFG.AUTO.PERIOD_MS; },     // 자동 재계산 주기(시험용). 0이면 기본 120초.
@@ -853,6 +925,7 @@ class MockDevice {
       reboot() { const c = self.connected; self.boot(); self.connected = c; },
       drop() { self.drop(); },
       cmd(line) { self.handle(line); },
+      sensor(key, level) { self.sensorLevels[key] = level ? 1 : 0; },
       cfg: CFG, device: self,
     };
   }
@@ -864,12 +937,22 @@ class MockDevice {
  * ===================================================================== */
 const App = {
   mockMode: new URLSearchParams(location.search).get('mock') === '1', mock: null,
-  st: { conn: 'off', devName: '', state: 'OFF', faults: [], pos: { yaw: 0, reach: 0, canopy: 0, lift: 0 }, homed: [0, 0, 0, 0], run: [0, 0, 0, 0], phase: 'IDLE', hold: { on: false, deg: 0 }, holdKnown: false, lastS: 0, timeSrc: '—', firstS: true, recoverNote: '',
+  st: { conn: 'off', qa: null, qaUnits: [], qaInputs: {}, devName: '', state: 'OFF', faults: [], pos: { yaw: 0, reach: 0, canopy: 0, lift: 0 }, homed: [0, 0, 0, 0], run: [0, 0, 0, 0], phase: 'IDLE', hold: { on: false, deg: 0 }, holdKnown: false, lastS: 0, timeSrc: '—', firstS: true, recoverNote: '',
     auto: { on: false, code: '', sec: 0, alt: NaN, yaw: NaN, reach: NaN, head: NaN }, site: null, table: null },   // auto: 상태줄 11번째 필드. site·table: 조회값(모르면 null)
   disp: { yaw: 0, reach: 600, canopy: 0, lift: 0 }, dirty: true, hbTimer: null, log: [], logDirty: false, toastT: 0, toastMsg: '', toastTimer: null, seq: 0,
-  canJog() { return this.st.conn === 'on' && (this.st.state === 'UNHOMED' || this.st.state === 'READY'); },
+  canJog() { return this.st.conn === 'on' && this.st.qa !== null && (this.st.state === 'UNHOMED' || this.st.state === 'READY'); },
+  isQa() { return this.st.qa !== null && this.st.qa !== 'off'; },
+  axisEnabled(axis) { return this.st.qa === 'off' || this.st.qaUnits.includes(axis); },
   heading() { return CFG.CANOPY_YAW_SIGN * this.st.pos.yaw + this.st.pos.canopy; },
   send(line) {
+    const [verb, axis] = line.trim().split(/\s+/);
+    const axisMotion = ['jog', 'jogv', 'recover', 'move', 'home', 'zero'].includes(verb);
+    const otherMotion = (verb === 'auto' && axis === 'on') || (verb === 'chold' && axis !== 'off');
+    if ((this.st.qa === null && (axisMotion || otherMotion)) ||
+        (this.isQa() && ((axisMotion && !this.axisEnabled(axis)) || otherMotion))) {
+      this.toast(this.st.qa === null ? '펌웨어 모드 확인 중 — 이동 잠김' : '유닛 QA — 선택한 축만 구동할 수 있고 자동 제어는 금지됩니다', true);
+      return false;
+    }
     const ok = link.send(line);
     if (!ok && !/^(hb|jogv )/.test(line)) this.toast('연결되지 않아 보내지 못함: ' + line, true);
     return ok;
@@ -889,6 +972,18 @@ const App = {
   },
   onLine(l) {
     const st = this.st;
+    if (/^INFO qa in(?: \w+=[01]){8}$/.test(l)) {
+      const values = Object.fromEntries(l.slice(11).trim().split(' ').map(v => v.split('=')));
+      if (!Qa.inputs.every(([key]) => key in values)) return;
+      st.qaInputs = values; this.dirty = true; this.addLog('rx', l); return;
+    }
+    if (l.startsWith('INFO qa ')) {
+      const mode = l.slice(8), units = mode === 'off' || mode === 'none' ? [] : mode.split(',');
+      if (units.some(a => !CFG.AXES.includes(a))) return;
+      if (st.qa !== mode) { Holds.release(); Chold.clear(); Panels.faultKey = ''; }
+      st.qa = mode; st.qaUnits = units; this.dirty = true; this.addLog('rx', l);
+      return;
+    }
     if (l.startsWith('S ')) {
       const t = l.split(' ');
       if (t.length < 10) return;
@@ -923,8 +1018,8 @@ const App = {
       this.toast((ko ? ko + ' · ' : '') + l, true);
     } else if (l.startsWith('FAULT ')) { st.faults = l.slice(6).split(','); st.state = 'FAULT'; this.toast('고장: ' + l.slice(6), true); }
     else if (l.startsWith('INFO ')) { if (!Auto.info(l.slice(5))) this.toast(l.slice(5)); }
-    else if (l === 'OK yaw homed') this.toast('요 원점 완료 (−95°)');
-    else if (l.startsWith('OK reset')) { this.toast('고장 해제됨 — 모든 축 원점을 다시 잡으세요'); st.recoverNote = ''; }
+    else if (/^OK (yaw|reach|canopy) homed$/.test(l)) { const a = l.split(' ')[1]; this.toast(`${CFG.A[a].label} 원점 완료 (${CFG.A[a].home}${CFG.A[a].unit})`); }
+    else if (l.startsWith('OK reset')) { this.toast(this.isQa() ? '고장 해제됨 — 시험할 축의 원점/기준을 다시 잡으세요' : '고장 해제됨 — 모든 축 원점을 다시 잡으세요'); st.recoverNote = ''; }
     else if (/^\s*time=/.test(l)) { const m = l.match(/time=(\S+)(?:\s+source=(\S+))?/); st.timeSrc = m[1] === 'UNSET' ? 'UNSET' : (m[2] || 'MANUAL') + ' ' + m[1]; }
     this.dirty = true;
   },
@@ -940,6 +1035,7 @@ const Chold = {
   pending: null, failed: '', okAt: -1e9,
   ensure(touch) {
     const st = App.st;
+    if (st.qa !== 'off') return false;
     if (st.conn !== 'on' || st.state !== 'READY' || !st.holdKnown || st.hold.on || this.pending || (st.auto.on && !touch)) return false;
     const deg = f1(clamp(App.heading(), -180, 180));
     if (!App.send('chold ' + deg)) return false;
@@ -1024,7 +1120,7 @@ function capture(el, ev) { try { el.setPointerCapture(ev.pointerId); } catch (e)
 const pad = {
   ptr: null, origin: null, cur: null, s: { sy: 0, sr: 0, vx: 0, vy: 0 },
   down(ev) {
-    if (ev.button > 0 || !App.canJog() || Holds.active) return;
+    if (ev.button > 0 || App.st.qa !== 'off' || !App.canJog() || Holds.active) return;
     ev.preventDefault(); const p = Geo.local(ev.currentTarget, ev); this.ptr = ev.pointerId; this.origin = p; this.cur = p; capture(ev.currentTarget, ev);
     Auto.touch(); Chold.touch(); Holds.engage(this); App.dirty = true;
   },
@@ -1048,7 +1144,7 @@ const dial = {
   ptr: null, lastAng: 0, acc: 0, tickT: 0, s: 0,
   angle(ev) { const p = Geo.local(ev.currentTarget, ev), sz = Geo.size(ev.currentTarget); return Math.atan2(p.x - sz.w / 2, -(p.y - sz.h / 2)) / D2R; },
   down(ev) {
-    if (ev.button > 0 || !App.canJog() || Holds.active) return;
+    if (ev.button > 0 || App.st.qa !== 'off' || !App.canJog() || Holds.active) return;
     ev.preventDefault(); this.ptr = ev.pointerId; this.lastAng = this.angle(ev); this.acc = 0; this.tickT = now(); this.s = 0; capture(ev.currentTarget, ev);
     Auto.touch(); Chold.touch(); $('dialSvg').classList.add('held'); Holds.engage(this);
   },
@@ -1064,9 +1160,10 @@ const dial = {
 
 /* ---------- ③ 접기 버튼과 마법사의 축별 홀드 버튼 ---------- */
 function bindHold(el) {
-  const axis = el.dataset.axis, s = el.dataset.s;
+  let axis = el.dataset.axis;
+  const s = el.dataset.s;
   const ctl = { ptr: null, el, tick() { App.send(`jogv ${axis} ${s}`); }, release() { el.classList.remove('held'); ctl.ptr = null; App.send(`jogv ${axis} 0`); } };
-  el.addEventListener('pointerdown', ev => { if (ev.button > 0 || el.disabled || Holds.active) return; ev.preventDefault(); ctl.ptr = ev.pointerId; capture(el, ev); el.classList.add('held'); Auto.touch(); Holds.engage(ctl); });
+  el.addEventListener('pointerdown', ev => { axis = el.dataset.axis; if (ev.button > 0 || el.disabled || !App.canJog() || !App.axisEnabled(axis) || Holds.active) return; ev.preventDefault(); ctl.ptr = ev.pointerId; capture(el, ev); el.classList.add('held'); Auto.touch(); Holds.engage(ctl); });
   el.addEventListener('pointermove', ev => { if (ev.pointerId !== ctl.ptr) return; const r = el.getBoundingClientRect(); if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) Holds.release(); });
   ['pointerup', 'pointercancel'].forEach(t => el.addEventListener(t, ev => { if (ev.pointerId === ctl.ptr) Holds.release(); }));
 }
@@ -1221,10 +1318,65 @@ const DialR = {
   },
 };
 
+const Qa = {
+  inputs: [
+    ['yp', '요 +', 4], ['yn', '요 −', 14], ['fu', '접기 위', 16], ['fd', '접기 아래', 32],
+    ['rh', '뻗기 원점', 17], ['yh', '요 홀', 34], ['ch', '캐노피 홀', 35], ['es', '비상정지', 33],
+  ],
+  build() {
+    for (const id of ['qaInputs', 'qaFaultInputs']) {
+      for (const [key] of this.inputs) {
+        const span = el('span'); span.dataset.input = key; $(id).appendChild(span);
+      }
+    }
+    document.querySelectorAll('[data-unit]').forEach(b => b.addEventListener('click', () => {
+      const selected = new Set(App.st.qaUnits), a = b.dataset.unit;
+      if (selected.has(a)) selected.delete(a); else selected.add(a);
+      App.send('qa ' + (CFG.AXES.filter(a => selected.has(a)).join(',') || 'none'));
+    }));
+    for (const id of ['qaNone', 'qaClearFault']) $(id).addEventListener('click', () => App.send('qa none'));
+    $('qaAxis').addEventListener('change', () => { Holds.release(); App.dirty = true; });
+    $('qaHome').addEventListener('click', () => {
+      const a = $('qaAxis').value;
+      App.send(a === 'lift' ? 'zero lift' : 'home ' + a);
+    });
+  },
+  update() {
+    const st = App.st, qa = App.isQa(), running = st.run.some(Boolean);
+    const locked = st.conn !== 'on' || !qa || running || st.state === 'HOMING';
+    document.querySelectorAll('[data-unit]').forEach(b => {
+      b.disabled = locked; b.setAttribute('aria-pressed', String(st.qaUnits.includes(b.dataset.unit)));
+    });
+    $('qaNone').disabled = locked;
+    $('qaClearFault').hidden = !qa; $('qaClearFault').disabled = locked;
+    if (qa && st.qaUnits.length && !st.qaUnits.includes($('qaAxis').value)) $('qaAxis').value = st.qaUnits[0];
+    const a = $('qaAxis').value;
+    for (const [id, sign] of [['qaMinus', '−'], ['qaPlus', '+']]) {
+      $(id).dataset.axis = a; $(id).textContent = a.toUpperCase() + ' ' + sign;
+    }
+    $('qaAxis').disabled = locked;
+    $('qaHome').textContent = a === 'lift' ? '접기 물리 기준 확인 후 zero' : a.toUpperCase() + ' 원점 찾기 시작';
+    $('qaHome').disabled = !qa || !App.canJog() || !App.axisEnabled(a) || running;
+    $('qaLink').dataset.link = st.conn;
+    $('qaLink').textContent = st.conn === 'on' ? (now() - st.lastS > 1500 ? 'BLE 신호 없음' : 'BLE 연결 · 상태 수신 중') : 'BLE 연결 안 됨';
+    $('qaFaultInputs').hidden = !qa;
+    for (const [key, name, pin] of this.inputs) {
+      const value = st.qaInputs[key], level = value === '0' ? 'LOW' : value === '1' ? 'HIGH' : '—';
+      document.querySelectorAll('[data-input="' + key + '"]').forEach(node => {
+        node.dataset.level = value ?? ''; node.textContent = name + ' IO' + pin + ' ' + level;
+      });
+    }
+  },
+};
 const UI = {
   autoLine: '',
   update() {
     const st = App.st, on = st.conn === 'on', jog = App.canJog();
+    const qa = App.isQa();
+    $('app').classList.toggle('unit-qa', qa); $('qaBadge').hidden = !qa;
+    $('unitQa').hidden = !qa;
+    $('mapTitle').textContent = qa ? '유닛 QA · 선택한 축만 시험' : '① 위치 패드 · 요 + 뻗기';
+    Qa.update();
     const pill = $('statePill'); pill.dataset.s = on ? st.state : 'OFF'; pill.textContent = STATE_KO[on ? st.state : 'OFF'] || st.state;
     const conn = $('connBtn'), stale = on && now() - st.lastS > 1500;
     conn.dataset.c = st.conn === 'connecting' ? 'connecting' : on ? (stale ? 'stale' : 'on') : 'off';
@@ -1232,7 +1384,7 @@ const UI = {
     CFG.AXES.forEach((a, i) => { const c = $('chip' + a[0].toUpperCase() + a.slice(1)); c.lastElementChild.textContent = on ? f1(st.pos[a]) + CFG.A[a].unit : '—'; c.classList.toggle('run', on && !!st.run[i]); c.classList.toggle('unh', on && !st.homed[i]); });
     $('gearBtn').classList.toggle('todo', on && st.state === 'UNHOMED');
     const autoOn = on && st.auto.on, sw = $('autoBtn');
-    sw.disabled = !(on && st.state === 'READY'); sw.setAttribute('aria-checked', String(autoOn));
+    sw.disabled = !(on && st.qa === 'off' && st.state === 'READY'); sw.setAttribute('aria-checked', String(autoOn));
     for (const id of ['mapCard', 'dialCard', 'liftCard']) $(id).classList.toggle('auto', autoOn);
     $('mapHint').textContent = autoOn ? '자동 중 · 손대면 자동 꺼짐' : '끄는 동안 그 방향으로 이동 · 떼면 정지';
     const line = autoOn ? Auto.text(st.auto) : '';
@@ -1240,9 +1392,9 @@ const UI = {
       const bar = $('autoBar'), was = bar.classList.contains('show'); this.autoLine = line; $('autoLine').textContent = line; bar.classList.toggle('show', autoOn); Auto.fit();
       if (was !== autoOn) MapR.layout();           // 상태 줄이 생기거나 사라지면 지도를 그 아래로 다시 배치한다
     }
-    $('mapSvg').classList.toggle('on', jog); $('dialSvg').classList.toggle('on', jog);
+    $('mapSvg').classList.toggle('on', jog && !qa); $('dialSvg').classList.toggle('on', jog && !qa);
     $('mapCard').classList.toggle('off', on && !jog); $('dialCard').classList.toggle('off', on && !jog); $('liftCard').classList.toggle('off', on && !jog);
-    document.querySelectorAll('.hold').forEach(b => { b.disabled = !jog; });
+    document.querySelectorAll('.hold').forEach(b => { b.disabled = !jog || !App.axisEnabled(b.dataset.axis); });
     const badge = $('mapBadge'); const unh = on && (!st.homed[0] || !st.homed[1]);
     badge.classList.toggle('show', on && (unh || st.state === 'HOMING')); badge.textContent = st.state === 'HOMING' ? '원점 잡는 중 · ' + st.phase : '원점 전 · 위치 추정';
     $('liftVal').textContent = on ? f1(st.pos.lift) + '°' : '—';
@@ -1277,14 +1429,14 @@ const Panels = {
     const row = $('recoverRow'); row.innerHTML = ''; let note = '';
     const only = ok => st.faults.every(f => ok.includes(f));
     const btn = (label, cmd) => { const b = el('button', 'btn', label); b.type = 'button'; b.addEventListener('click', () => App.send(cmd)); row.appendChild(b); };
-    const yp = st.faults.includes('LIM_YAW+'), yn = st.faults.includes('LIM_YAW-'), ll = st.faults.includes('LIM_LIFT');
-    if ((yp || yn) && only(['LIM_YAW+', 'LIM_YAW-'])) {
+    const yp = st.faults.includes('LIM_YAW+'), yn = st.faults.includes('LIM_YAW-'), fu = st.faults.includes('LIM_FOLD_UP'), fd = st.faults.includes('LIM_FOLD_DOWN');
+    if (App.axisEnabled('yaw') && (yp || yn) && only(['LIM_YAW+', 'LIM_YAW-'])) {
       if (yp && yn) note = '요 리밋 두 개가 동시에 열렸습니다 — 배선 고장. 복구 조그가 없습니다.';
       else if (yp) { btn('◀ 요 −1° 빼내기', 'recover yaw -1'); note = '+ 리밋에서 − 방향으로 1°씩, 조그 속도의 1/4로 움직입니다. 풀릴 때까지 반복하세요.'; }
       else { btn('요 +1° 빼내기 ▶', 'recover yaw 1'); note = '− 리밋에서 + 방향으로 1°씩, 조그 속도의 1/4로 움직입니다. 풀릴 때까지 반복하세요.'; }
-    } else if (ll && only(['LIM_LIFT'])) {
-      btn('▲ 접기 +1 mm', 'recover lift 1'); btn('▼ 접기 −1 mm', 'recover lift -1');
-      note = '움직이던 방향의 반대만 펌웨어가 허용합니다. 멈춘 상태에서 걸렸으면 거부되니 끝을 눈으로 확인하고 손으로 푸세요.';
+    } else if (App.axisEnabled('lift') && (fu || fd) && only(['LIM_FOLD_UP', 'LIM_FOLD_DOWN'])) {
+      if (fu && fd) note = '접기 리밋 두 개가 동시에 열렸습니다 — 배선 고장. 복구 조그가 없습니다.';
+      else { const d = fu ? -FOLD_UP_DIR : FOLD_UP_DIR; btn(fu ? '위쪽 리밋에서 1 mm 빼내기' : '아래쪽 리밋에서 1 mm 빼내기', 'recover lift ' + d); note = '걸린 리밋의 반대 방향으로만 1 mm씩 움직입니다. 풀릴 때까지 반복하세요.'; }
     } else note = st.faults.includes('CONFIG') ? '설정 오류는 reset으로 풀리지 않습니다.' : '리밋 고장이 아니라 복구 조그가 없습니다. 원인을 확인한 뒤 해제(reset)하세요.';
     $('recoverNote').textContent = st.recoverNote || note;
     $('resetBtn').disabled = st.faults.includes('CONFIG');
@@ -1303,7 +1455,7 @@ const Panels = {
   },
   sheet() {
     if (!$('sheet').classList.contains('show')) return;
-    const st = App.st, on = st.conn === 'on', busy = !on || st.state === 'FAULT' || st.state === 'HOMING', running = st.run.some(Boolean);
+    const st = App.st, on = st.conn === 'on', busy = !on || st.qa === null || st.state === 'FAULT' || st.state === 'HOMING', running = st.run.some(Boolean);
     $('sheetStatus').textContent = on ? `${st.state} · ${st.faults.join(',') || 'NONE'} · ${st.phase} · hold ${st.hold.on ? 'H' + f1(st.hold.deg) : '-'}` : '연결 안 됨';
     $('disconnectBtn').disabled = !on;
     const tDone = on && st.timeSrc !== 'UNSET' && st.timeSrc !== '—';
@@ -1311,12 +1463,12 @@ const Panels = {
     $('homePhase').textContent = on ? (st.homed[0] ? `원점 있음 · 요 ${f1(st.pos.yaw)}° · ` : '') + st.phase : '—';
     $('wReach').textContent = on ? f1(st.pos.reach) + ' mm' + (st.homed[1] ? ' · 기준 있음' : '') : '—';
     $('wCanopy').textContent = on ? f1(st.pos.canopy) + '°' + (st.homed[2] ? ' · 기준 있음' : '') : '—';
-    $('wLift').textContent = on ? f1(st.pos.lift) + '°' + (st.homed[3] ? ' · 기준 있음' : '') : '—';
-    $('timeBtn').disabled = !on; $('homeBtn').disabled = busy || running;
-    $('zeroReach').disabled = busy || running; $('zeroCanopy').disabled = busy || running; $('zeroLift').disabled = busy || running;
+    $('wLift').textContent = on ? f1(st.pos.lift) + ' mm' + (st.homed[3] ? ' · 기준 있음' : '') : '—';
+    $('timeBtn').disabled = !on; $('homeBtn').disabled = !App.axisEnabled('yaw') || busy || running;
+    $('homeReach').disabled = !App.axisEnabled('reach') || busy || running; $('homeCanopy').disabled = !App.axisEnabled('canopy') || busy || running; $('zeroLift').disabled = !App.axisEnabled('lift') || busy || running;
     const step = (id, done, cur) => { const e = $(id); e.classList.toggle('done', !!done); e.classList.toggle('cur', !!cur); };
     const h = st.homed; step('st-time', tDone, on && !tDone); step('st-yaw', on && h[0], tDone && !h[0]); step('st-reach', on && h[1], h[0] && !h[1]); step('st-canopy', on && h[2], h[1] && !h[2]); step('st-lift', on && h[3], h[2] && !h[3]);
-    CFG.AXES.forEach((a, i) => { $('mv-cur-' + a).textContent = on ? f1(st.pos[a]) + ' ' + CFG.A[a].unit : '—'; const ok = on && st.state === 'READY' && CFG.A[a].verified && h[i]; $('mv-in-' + a).disabled = !ok; $('mv-btn-' + a).disabled = !ok; });
+    CFG.AXES.forEach((a, i) => { $('mv-cur-' + a).textContent = on ? f1(st.pos[a]) + ' ' + CFG.A[a].unit : '—'; const ok = on && App.axisEnabled(a) && st.state === 'READY' && CFG.A[a].verified && h[i]; $('mv-in-' + a).disabled = !ok; $('mv-btn-' + a).disabled = !ok; });
     $('siteCur').textContent = on && st.site != null ? f1(st.site) + '°' : '—';
     $('tableCur').textContent = on && st.table ? `${f1(st.table.dist)} mm · ${f1(st.table.bearing)}°` : '—';
     for (const id of ['siteIn', 'siteBtn', 'tableDistIn', 'tableBearIn', 'tableBtn']) $(id).disabled = !on;
@@ -1348,6 +1500,7 @@ function stopHb() { clearInterval(App.hbTimer); App.hbTimer = null; }
 async function connect() {
   if (link.state !== 'off') return;
   const st = App.st;
+  st.qa = null; st.qaUnits = []; st.qaInputs = {};
   let t;
   if (App.mockMode) t = App.mock;
   else {
@@ -1368,9 +1521,10 @@ link.onState = s => {
   if (s === 'off') {
     if (st.conn === 'on') App.toast('연결이 끊겼습니다'); st.conn = 'off'; st.state = 'OFF'; st.hold = { on: false, deg: 0 }; st.holdKnown = false; Chold.clear(); Holds.release(); stopHb();
     st.auto = { ...st.auto, on: false }; st.site = null; st.table = null; Auto.sent.length = 0; MapR.drawTable();   // 기기의 자동은 그대로 돈다. 앱은 표시만 지운다.
+    st.qa = null; st.qaUnits = []; st.qaInputs = {};
   }
   else if (s === 'on') { st.conn = 'on'; startHb(); }
-  else st.conn = s;
+  else { st.conn = s; st.qa = null; st.qaUnits = []; st.qaInputs = {}; }
   App.dirty = true; UI.update();
 };
 
@@ -1379,7 +1533,7 @@ link.onState = s => {
  * ===================================================================== */
 function init() {
   const st = App.st;
-  DialR.build(); Panels.buildMove();
+  DialR.build(); Panels.buildMove(); Qa.build();
   const map = $('mapSvg'); map.addEventListener('pointerdown', e => pad.down(e)); map.addEventListener('pointermove', e => pad.move(e)); map.addEventListener('pointerup', e => pad.up(e)); map.addEventListener('pointercancel', e => pad.up(e));
   const dl = $('dialSvg'); dl.addEventListener('pointerdown', e => dial.down(e)); dl.addEventListener('pointermove', e => dial.move(e)); dl.addEventListener('pointerup', e => dial.up(e)); dl.addEventListener('pointercancel', e => dial.up(e));
   document.querySelectorAll('.hold').forEach(bindHold);
@@ -1408,7 +1562,7 @@ function init() {
   });
   $('timeBtn').addEventListener('click', () => { App.send('time ' + isoUtc()); setTimeout(() => App.send('status'), 300); });
   $('homeBtn').addEventListener('click', () => App.send('home yaw'));
-  $('zeroReach').addEventListener('click', () => App.send('zero reach')); $('zeroCanopy').addEventListener('click', () => App.send('zero canopy')); $('zeroLift').addEventListener('click', () => App.send('zero lift'));
+  $('homeReach').addEventListener('click', () => App.send('home reach')); $('homeCanopy').addEventListener('click', () => App.send('home canopy')); $('zeroLift').addEventListener('click', () => App.send('zero lift'));
   const rawSend = () => { const v = $('rawIn').value.trim(); if (!v) return; if (App.send(v)) $('rawIn').value = ''; };
   $('rawSend').addEventListener('click', rawSend); $('rawIn').addEventListener('keydown', e => { if (e.key === 'Enter') rawSend(); });
   document.querySelectorAll('[data-cmd]').forEach(b => b.addEventListener('click', () => App.send(b.dataset.cmd)));
