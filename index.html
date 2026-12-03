@@ -99,7 +99,7 @@ header{grid-column:1/-1;grid-row:1;display:flex;align-items:center;gap:var(--s-2
 .autoSw[aria-checked=true] i{background:var(--c-amber)}
 .autoSw[aria-checked=true] i::after{transform:translateX(1em);background:var(--c-text)}
 .mockbadge{font-size:var(--t-xs);font-weight:800;letter-spacing:.08em;color:var(--c-bg);background:var(--c-amber);border-radius:var(--r-sm);padding:.15em .45em}
-#unitQa{position:absolute;inset:2.2rem 1rem .7rem;display:flex;flex-direction:column;justify-content:center;gap:.55rem;z-index:3;overflow:auto}
+#unitQa{position:absolute;inset:2.2rem 1rem .7rem;display:flex;flex-direction:column;justify-content:center;gap:.45rem;z-index:3;overflow:auto}
 #unitQa[hidden]{display:none}
 #unitQa p{margin:0;color:var(--c-mute);font-size:var(--t-sm)}
 #qaPicker{display:flex;gap:.4rem;align-items:center}
@@ -294,8 +294,8 @@ header{grid-column:1/-1;grid-row:1;display:flex;align-items:center;gap:var(--s-2
         <button class="btn hold" id="qaMinus" type="button" data-axis="yaw" data-s="-1" disabled>YAW −</button>
         <button class="btn hold" id="qaPlus" type="button" data-axis="yaw" data-s="1" disabled>YAW +</button>
       </div>
-      <div class="qaRow"><button class="btn btn-sm" id="qaHome" type="button" disabled>YAW 원점 찾기 시작</button><span id="qaLink" data-link="off">BLE 연결 안 됨</span></div>
-      <p>누르는 동안 이동 · 떼면 감속 정지 · 원점은 버튼으로만 시작</p>
+      <div class="qaRow"><button class="btn btn-sm" id="qaHome" type="button" disabled>YAW 원점 찾기 시작</button><select id="qaSpeed" aria-label="YAW 시험 속도" disabled><option value="" disabled>속도 확인 중</option><option value="slow">YAW 저속 0.5°/s</option><option value="test">YAW 시험 12°/s</option></select><span id="qaLink" data-link="off">BLE 연결 안 됨</span></div>
+      <p id="qaSpeedNote">누르는 동안 이동 · 떼면 감속 정지 · 원점은 버튼으로만 시작</p>
       <div id="qaInputs" aria-label="센서 원시 입력"></div>
       <p>센서 단독 시험 가능 · NC LOW=정상 / 뻗기 원점 HIGH=감지 / 홀 LOW=감지</p>
     </div>
@@ -454,10 +454,10 @@ header{grid-column:1/-1;grid-row:1;display:flex;align-items:center;gap:var(--s-2
 const CFG = {
   AXES: ['yaw', 'reach', 'canopy', 'lift'],
   A: {
-    yaw:    { label: '요',     unit: '°',  min: -89,  max: 46,   vmax: 0.5, jog: 0.5, home: -95, spu: 1600 * 4.8 / 360, verified: true,  hasHome: true, hseek: 160, hback: 3 },
-    reach:  { label: '뻗기',   unit: 'mm', min: 600,  max: 1840, vmax: 20, jog: 10, home: 600, spu: 1600 / 64,  verified: true,  hasHome: true, hseek: 1300, hback: 10 },
-    canopy: { label: '캐노피', unit: '°',  min: -180, max: 180,  vmax: 1,  jog: 1,  home: 0,   spu: 1600 * 2.8125 / 360, verified: true,  hasHome: true, hseek: 370, hback: 3 },
-    lift:   { label: '접기',   unit: 'mm', min: 0,    max: 0,    vmax: 3,  jog: 3,  home: 0,   spu: 1600 / 1.5, verified: false, hasHome: false },
+    yaw:    { label: '요',     unit: '°',  min: -89,  max: 46,   vmax: 0.5, jog: 0.5, acc: 0.1, home: -95, spu: 1600 * 4.8 / 360, verified: true,  hasHome: true, hseek: 160, hback: 3 },
+    reach:  { label: '뻗기',   unit: 'mm', min: 600,  max: 1840, vmax: 20, jog: 10, acc: 20, home: 600, spu: 1600 / 64,  verified: true,  hasHome: true, hseek: 1300, hback: 10 },
+    canopy: { label: '캐노피', unit: '°',  min: -180, max: 180,  vmax: 1,  jog: 1, acc: 0.2, home: 0,   spu: 1600 * 2.8125 / 360, verified: true,  hasHome: true, hseek: 370, hback: 3 },
+    lift:   { label: '접기',   unit: 'mm', min: 0,    max: 0,    vmax: 3,  jog: 3, acc: 2, home: 0,   spu: 1600 / 1.5, verified: false, hasHome: false },
   },
   LIFT_JOGV_SCALE: 0.25, JOGV_WINDOW_S: 0.5, JOGV_EXPIRY_MS: 300, DEADZONE: 0.1, LINK_SILENCE_MS: 1000, LINE_MAX: 95,
   CANOPY_YAW_SIGN: 1, STATUS_MS: 100, TICK_MS: 100, HB_MS: 200, PAD_R: 60, DIAL_FULL_DPS: 60, CHUNK: 20,
@@ -603,7 +603,7 @@ class MockDevice {
     this.boot();
   }
   boot() {
-    this.qaUnits = []; this.sensorLevels = {}; this.qaInputsShown = '';
+    this.qaUnits = []; this.qaSpeed = 'slow'; this.sensorLevels = {}; this.qaInputsShown = '';
     this.pos = { yaw: 0, reach: 0, canopy: 0, lift: 0 };
     this.off = { yaw: -90, reach: 900, canopy: 40, lift: 0 };  // 물리값 = 표시값 + off (원점 센서: 요 −95°, 뻗기 600 mm, 캐노피 0°)
     this.mv = {}; for (const a of CFG.AXES) this.mv[a] = { target: null, speed: 0, dir: 0, kind: '' };
@@ -637,7 +637,7 @@ class MockDevice {
   /* --- 물리 모델 --- */
   bit(a) { return 1 << CFG.AXES.indexOf(a); }
   unitOn(a) { return !this.qaMode || this.qaUnits.includes(a); }
-  qaInfo() { this.emit('INFO qa ' + (this.qaMode ? this.qaUnits.join(',') || 'none' : 'off')); }
+  qaInfo() { this.emit('INFO qa ' + (this.qaMode ? this.qaUnits.join(',') || 'none' : 'off')); if (this.qaMode) this.emit('INFO qa speed ' + this.qaSpeed); }
   qaInputs() {
     const i = this.inputs();
     const levels = { yp: +!i.yawPosOk, yn: +!i.yawNegOk, fu: +!i.foldUpOk, fd: +!i.foldDownOk,
@@ -732,6 +732,12 @@ class MockDevice {
     if (!verb) return this.emit('ERR empty');
     if (t.length > 3) return this.emit('ERR too many arguments');
     if (verb === 'qa') {
+      if (a1 === 'speed') {
+        if (!['slow', 'test'].includes(a2)) return this.emit('ERR qa speed takes slow|test');
+        if (!this.qaMode) return this.emit('ERR QA_UNIT_OFF');
+        if (this.anyRunning() || this.homingActive) return this.emit('ERR BUSY');
+        this.qaSpeed = a2; this.qaInfo(); return;
+      }
       if (a2) return this.emit('ERR too many arguments');
       if (!a1) return this.qaInfo();
       if (!this.qaMode) return this.emit('ERR QA_UNIT_OFF');
@@ -848,11 +854,14 @@ class MockDevice {
     const mask = this.jogvMask | b, Y = 1, R = 2, C = 4, L = 8;
     if (![Y, R, C, L, Y | R].includes(mask)) return this.emit('ERR BUSY');
     if (this.hold.on && a === 'canopy') { this.jogvSlew = s; this.jogvMask |= b; this.jogvLast[a] = now(); return; }
-    const c = CFG.A[a], dir = s > 0 ? 1 : -1, speed = c.jog * Math.abs(s) * (a === 'lift' ? CFG.LIFT_JOGV_SCALE : 1);
+    const c = this.qaMode && this.qaSpeed === 'test' && a === 'yaw' ? { ...CFG.A[a], jog: 12, acc: 36 } : CFG.A[a];
+    const dir = s > 0 ? 1 : -1, speed = c.jog * Math.abs(s) * (a === 'lift' ? CFG.LIFT_JOGV_SCALE : 1);
     if (speed * c.spu < 1) return this.emit('ERR OUT_OF_RANGE');
     const md = this.running(a) ? this.mv[a].dir : 0;
     if (md !== 0 && md !== dir) { this.stopMove(a); return; }
-    const cur = this.pos[a]; let target = cur + dir * speed * CFG.JOGV_WINDOW_S;
+    const hz = Math.round(speed * c.spu), acc = Math.trunc(c.acc * c.spu);
+    const lead = Math.ceil(hz * hz / (2 * acc)) + Math.ceil(hz * CFG.JOGV_WINDOW_S) + 1;
+    const cur = this.pos[a]; let target = cur + dir * lead / c.spu;
     if (this.homed[a] && c.verified) {
       if (cur >= c.min && cur <= c.max) { target = clamp(target, c.min, c.max); if (Math.round(target * c.spu) === Math.round(cur * c.spu)) return this.emit('ERR OUT_OF_RANGE'); }
       else if (!(cur < c.min ? dir > 0 : dir < 0)) return this.emit('ERR OUT_OF_RANGE');
@@ -908,7 +917,7 @@ class MockDevice {
   api() {
     const self = this;
     return {
-      state() { return { state: self.state(), faults: self.faultNames(), pos: { ...self.pos }, homed: { ...self.homed }, running: Object.fromEntries(CFG.AXES.map(a => [a, self.running(a)])), phase: self.homing.phase, hold: { ...self.hold }, jogvMask: self.jogvMask, connected: self.connected,
+      state() { return { state: self.state(), qaSpeed: self.qaSpeed, faults: self.faultNames(), pos: { ...self.pos }, homed: { ...self.homed }, running: Object.fromEntries(CFG.AXES.map(a => [a, self.running(a)])), phase: self.homing.phase, hold: { ...self.hold }, jogvMask: self.jogvMask, connected: self.connected,
         auto: { ...self.auto, field: self.autoField(), period: self.autoPeriod }, site: self.site, table: { ...self.table }, sky: self.skyPin || self.clock() >= 0 ? { ...self.sky() } : null }; },
       ready(pose) { self.forced = { estop: false, yawPos: false, yawNeg: false, foldUp: false, foldDown: false }; if (!(self.faults & FAULT_BITS.CONFIG)) self.faults = 0; if (self.faults) return self.state(); self.stopAll(); self.auto.on = false; const p = Object.assign({ yaw: -12, reach: 900, canopy: 30, lift: 15 }, pose || {}); for (const a of CFG.AXES) { self.pos[a] = p[a]; self.homed[a] = true; } self.off.yaw = 0; self.off.lift = 0; self.timeKnown = true; self.timeBase = Date.now(); self.timeMs = now(); return self.state(); },
       set(p) { for (const a in p) if (a in self.pos) { self.stopMove(a); self.pos[a] = p[a]; } },
@@ -937,7 +946,7 @@ class MockDevice {
  * ===================================================================== */
 const App = {
   mockMode: new URLSearchParams(location.search).get('mock') === '1', mock: null,
-  st: { conn: 'off', qa: null, qaUnits: [], qaInputs: {}, devName: '', state: 'OFF', faults: [], pos: { yaw: 0, reach: 0, canopy: 0, lift: 0 }, homed: [0, 0, 0, 0], run: [0, 0, 0, 0], phase: 'IDLE', hold: { on: false, deg: 0 }, holdKnown: false, lastS: 0, timeSrc: '—', firstS: true, recoverNote: '',
+  st: { conn: 'off', qa: null, qaSpeed: null, qaUnits: [], qaInputs: {}, devName: '', state: 'OFF', faults: [], pos: { yaw: 0, reach: 0, canopy: 0, lift: 0 }, homed: [0, 0, 0, 0], run: [0, 0, 0, 0], phase: 'IDLE', hold: { on: false, deg: 0 }, holdKnown: false, lastS: 0, timeSrc: '—', firstS: true, recoverNote: '',
     auto: { on: false, code: '', sec: 0, alt: NaN, yaw: NaN, reach: NaN, head: NaN }, site: null, table: null },   // auto: 상태줄 11번째 필드. site·table: 조회값(모르면 null)
   disp: { yaw: 0, reach: 600, canopy: 0, lift: 0 }, dirty: true, hbTimer: null, log: [], logDirty: false, toastT: 0, toastMsg: '', toastTimer: null, seq: 0,
   canJog() { return this.st.conn === 'on' && this.st.qa !== null && (this.st.state === 'UNHOMED' || this.st.state === 'READY'); },
@@ -946,6 +955,9 @@ const App = {
   heading() { return CFG.CANOPY_YAW_SIGN * this.st.pos.yaw + this.st.pos.canopy; },
   send(line) {
     const [verb, axis] = line.trim().split(/\s+/);
+    if (this.isQa() && this.st.qaSpeed === null && axis === 'yaw' && verb === 'jogv' && Number(line.trim().split(/\s+/)[2]) !== 0) {
+      this.toast('QA 속도 확인 중 — YAW 이동 잠김', true); return false;
+    }
     const axisMotion = ['jog', 'jogv', 'recover', 'move', 'home', 'zero'].includes(verb);
     const otherMotion = (verb === 'auto' && axis === 'on') || (verb === 'chold' && axis !== 'off');
     if ((this.st.qa === null && (axisMotion || otherMotion)) ||
@@ -972,6 +984,11 @@ const App = {
   },
   onLine(l) {
     const st = this.st;
+    if (l === 'INFO qa speed slow' || l === 'INFO qa speed test') {
+      const speed = l.slice(14);
+      if (st.qaSpeed !== speed) Holds.release();
+      st.qaSpeed = speed; this.dirty = true; this.addLog('rx', l); return;
+    }
     if (/^INFO qa in(?: \w+=[01]){8}$/.test(l)) {
       const values = Object.fromEntries(l.slice(11).trim().split(' ').map(v => v.split('=')));
       if (!Qa.inputs.every(([key]) => key in values)) return;
@@ -1336,6 +1353,7 @@ const Qa = {
     }));
     for (const id of ['qaNone', 'qaClearFault']) $(id).addEventListener('click', () => App.send('qa none'));
     $('qaAxis').addEventListener('change', () => { Holds.release(); App.dirty = true; });
+    $('qaSpeed').addEventListener('change', () => App.send('qa speed ' + $('qaSpeed').value));
     $('qaHome').addEventListener('click', () => {
       const a = $('qaAxis').value;
       App.send(a === 'lift' ? 'zero lift' : 'home ' + a);
@@ -1355,6 +1373,9 @@ const Qa = {
       $(id).dataset.axis = a; $(id).textContent = a.toUpperCase() + ' ' + sign;
     }
     $('qaAxis').disabled = locked;
+    $('qaSpeed').value = st.qaSpeed || '';
+    $('qaSpeed').disabled = locked || !!Holds.active || st.qaSpeed === null;
+    $('qaSpeedNote').textContent = st.qaSpeed === 'test' ? 'YAW 12°/s · 가속 36°/s² · 제동 약 2° 계산값, 실물 미검증 · 원점/복구는 저속' : 'YAW 저속 0.5°/s · 누르는 동안 이동 · 떼면 감속 정지 · 원점은 직접 시작';
     $('qaHome').textContent = a === 'lift' ? '접기 물리 기준 확인 후 zero' : a.toUpperCase() + ' 원점 찾기 시작';
     $('qaHome').disabled = !qa || !App.canJog() || !App.axisEnabled(a) || running;
     $('qaLink').dataset.link = st.conn;
@@ -1394,7 +1415,7 @@ const UI = {
     }
     $('mapSvg').classList.toggle('on', jog && !qa); $('dialSvg').classList.toggle('on', jog && !qa);
     $('mapCard').classList.toggle('off', on && !jog); $('dialCard').classList.toggle('off', on && !jog); $('liftCard').classList.toggle('off', on && !jog);
-    document.querySelectorAll('.hold').forEach(b => { b.disabled = !jog || !App.axisEnabled(b.dataset.axis); });
+    document.querySelectorAll('.hold').forEach(b => { b.disabled = !jog || !App.axisEnabled(b.dataset.axis) || (qa && b.dataset.axis === 'yaw' && st.qaSpeed === null); });
     const badge = $('mapBadge'); const unh = on && (!st.homed[0] || !st.homed[1]);
     badge.classList.toggle('show', on && (unh || st.state === 'HOMING')); badge.textContent = st.state === 'HOMING' ? '원점 잡는 중 · ' + st.phase : '원점 전 · 위치 추정';
     $('liftVal').textContent = on ? f1(st.pos.lift) + '°' : '—';
@@ -1500,7 +1521,7 @@ function stopHb() { clearInterval(App.hbTimer); App.hbTimer = null; }
 async function connect() {
   if (link.state !== 'off') return;
   const st = App.st;
-  st.qa = null; st.qaUnits = []; st.qaInputs = {};
+  st.qa = null; st.qaSpeed = null; st.qaUnits = []; st.qaInputs = {};
   let t;
   if (App.mockMode) t = App.mock;
   else {
@@ -1521,10 +1542,10 @@ link.onState = s => {
   if (s === 'off') {
     if (st.conn === 'on') App.toast('연결이 끊겼습니다'); st.conn = 'off'; st.state = 'OFF'; st.hold = { on: false, deg: 0 }; st.holdKnown = false; Chold.clear(); Holds.release(); stopHb();
     st.auto = { ...st.auto, on: false }; st.site = null; st.table = null; Auto.sent.length = 0; MapR.drawTable();   // 기기의 자동은 그대로 돈다. 앱은 표시만 지운다.
-    st.qa = null; st.qaUnits = []; st.qaInputs = {};
+    st.qa = null; st.qaSpeed = null; st.qaUnits = []; st.qaInputs = {};
   }
   else if (s === 'on') { st.conn = 'on'; startHb(); }
-  else { st.conn = s; st.qa = null; st.qaUnits = []; st.qaInputs = {}; }
+  else { st.conn = s; st.qa = null; st.qaSpeed = null; st.qaUnits = []; st.qaInputs = {}; }
   App.dirty = true; UI.update();
 };
 
