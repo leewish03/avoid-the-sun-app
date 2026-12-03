@@ -1558,6 +1558,13 @@ function init() {
   const map = $('mapSvg'); map.addEventListener('pointerdown', e => pad.down(e)); map.addEventListener('pointermove', e => pad.move(e)); map.addEventListener('pointerup', e => pad.up(e)); map.addEventListener('pointercancel', e => pad.up(e));
   const dl = $('dialSvg'); dl.addEventListener('pointerdown', e => dial.down(e)); dl.addEventListener('pointermove', e => dial.move(e)); dl.addEventListener('pointerup', e => dial.up(e)); dl.addEventListener('pointercancel', e => dial.up(e));
   document.querySelectorAll('.hold').forEach(bindHold);
+  // A failed/lost pointer capture must not leave a previous + hold transmitting forever.
+  // Match the active pointer so releasing a different finger does not stop the held control.
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    document.addEventListener(type, e => {
+      if (Holds.active && e.pointerId === Holds.active.ptr) Holds.release();
+    }, true);
+  }
   const stopBtn = $('stop'); stopBtn.addEventListener('pointerdown', e => { e.preventDefault(); doStop(); }); stopBtn.addEventListener('keydown', e => { if (e.key === 'Enter') doStop(); });
   document.addEventListener('keydown', e => { if (e.target.closest('input,select,textarea') && e.key !== 'Escape') return; if (e.key === ' ' || e.key === 'Escape') { e.preventDefault(); doStop(); } });
   document.addEventListener('visibilitychange', () => { if (document.hidden) Holds.release(); });
