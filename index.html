@@ -16,7 +16,6 @@
   --c-amber:#ffb020; --c-amber-2:#ffd43b;
   --c-ok:#37b24d; --c-ok-2:#69db7c;
   --c-stop:#f03e3e; --c-stop-2:#ff6b6b; --c-stop-3:#c92a2a;
-  --c-map-1:#1e3a52; --c-map-2:#14212d; --c-map-line:#2f4a62;
   --c-steel:#adb5bd; --c-steel-2:#868e96; --c-steel-3:#ced4da;
   --c-btn:#212b36; --c-btn-2:#2a3745;
   --a-ok-15:color-mix(in srgb,var(--c-ok) 15%,transparent);
@@ -122,8 +121,6 @@ header{grid-column:1/-1;grid-row:1;display:flex;align-items:center;gap:var(--s-2
 #qaBadge{white-space:nowrap;flex:none}
 #app:is(.unit-qa,.axis-view) .stick{display:none}
 #app:is(.unit-qa,.axis-view) #mapCard{grid-column:1/4}
-#app:is(.unit-qa,.axis-view) #mapSvg{visibility:hidden}
-#app:is(.unit-qa,.axis-view) #mapBadge,#app:is(.unit-qa,.axis-view) #mapUnknown{display:none}
 #app:not(.unit-qa) .qaOnly{display:none!important}
 
 /* ---------- 카드 공통 ---------- */
@@ -138,18 +135,48 @@ header{grid-column:1/-1;grid-row:1;display:flex;align-items:center;gap:var(--s-2
 #mapCard{grid-column:2;grid-row:3;animation-delay:.1s}
 #stickR{grid-column:3;grid-row:3;animation-delay:.15s}
 
-/* ---------- 현재 자세 지도(표시 전용) ---------- */
-#mapSvg{position:absolute;inset:0;width:100%;height:100%;display:block}
-.badge{position:absolute;right:var(--s-3);bottom:var(--s-2);font-size:var(--t-xs);color:var(--c-amber);background:var(--a-amber-15);border:1px solid var(--a-amber-50);border-radius:var(--r-pill);padding:.15em .6em;z-index:2;pointer-events:none;display:none}
-.badge.show{display:block}
-.mapUnknown{position:absolute;inset:2rem var(--s-3) var(--s-3);z-index:2;display:none;flex-direction:column;align-items:center;justify-content:center;gap:.35rem;text-align:center;pointer-events:none}
-.mapUnknown.show{display:flex}
-.mapUnknown b{font-size:var(--t-base);color:var(--c-amber)}
-.mapUnknown span{font-size:var(--t-sm);color:var(--c-mute);max-width:22rem;line-height:1.45}
-/* 자동 상태 한 줄: 제목 줄 바로 아래. 지도는 이 줄 밑에서 시작하도록 다시 배치한다(MapR.layout). 줄 높이를 rem으로 고정해 글자를 줄여도 높이가 같다. */
-.autobar{position:absolute;left:var(--s-2);right:var(--s-2);top:1.75rem;z-index:2;display:none;border-radius:var(--r-md);padding:var(--s-1) var(--s-2);
+/* ---------- 디버깅 패널(읽기 전용) ---------- */
+.dbg{position:absolute;inset:1.9rem var(--s-2) var(--s-2);display:flex;flex-direction:column;gap:var(--s-2);min-height:0;overflow:auto;font-size:var(--t-sm)}
+#app:is(.unit-qa,.axis-view) .dbg{display:none}
+.dbgTop{display:flex;gap:var(--s-2);min-width:0}
+#dbgState{flex:0 1 auto}
+.dbgPill{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:none;max-width:100%;border-radius:var(--r-pill);padding:.15em .7em;font-weight:700;background:var(--c-panel-2);color:var(--c-mute);border:1px solid var(--c-line)}
+.dbgPill[data-st=ok]{color:var(--c-ok-2);background:var(--a-ok-15);border-color:var(--a-ok-50)}
+.dbgPill[data-st=warn]{color:var(--c-amber);background:var(--a-amber-15);border-color:var(--a-amber-50)}
+.dbgPill[data-st=bad]{color:var(--c-stop-2);background:var(--a-stop-15);border-color:var(--a-stop-45)}
+.dbgAxes{display:grid;grid-template-columns:auto minmax(3rem,1fr) 2.6rem auto 2.6rem;gap:.3rem var(--s-2);align-items:center}
+.dbgHead,.dbgAxis{display:contents}
+.dbgHead span{font-size:var(--t-xs);color:var(--c-mute-2)}
+.dbgName{font-weight:700;white-space:nowrap}
+.dbgBar{position:relative;height:.5rem;border-radius:var(--r-pill);background:var(--c-line);overflow:hidden}
+.dbgBar::after{content:'';position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--c-line-2)}
+.dbgBar i{position:absolute;top:0;bottom:0;left:50%;width:0;background:var(--c-sky-2);border-radius:var(--r-pill)}
+.dbgBar i.neg{transform:translateX(-100%)}
+.dbgCmd{text-align:right;color:var(--c-sky-3)}
+.dbgAxis b{font-weight:600;white-space:nowrap;text-align:right}
+.dbgAxis em{font-style:normal;font-size:var(--t-xs);text-align:center;border-radius:var(--r-pill);padding:.05em .3em;color:var(--c-mute);background:var(--c-panel-2)}
+.dbgAxis em[data-st=run]{color:var(--c-bg);background:var(--c-sky-2)}
+.dbgHome{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.3rem}
+.dbgHomeBtn{padding:.35em .3em;font-size:var(--t-xs);gap:.3em;min-width:0}
+.dbgHomeBtn span{overflow:hidden;text-overflow:ellipsis}
+.dbgHomeBtn i{flex:none;width:.55em;height:.55em;border-radius:50%;background:var(--c-line-2)}
+.dbgHomeBtn[data-st=done] i{background:var(--c-ok)}
+.dbgHomeBtn[data-st=busy] i{background:var(--c-sky-2);animation:blink .8s infinite}
+.dbgSensors{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.3rem}
+.dbgChip{display:flex;align-items:baseline;justify-content:center;gap:.25rem;padding:.2rem .2rem;border-radius:var(--r-sm);border:1px solid var(--c-line);background:var(--c-bg-2);text-align:center;min-width:0}
+.dbgChip b{font-size:var(--t-xs);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.dbgChip small{font-size:var(--t-xs);color:var(--c-mute-2)}
+.dbgChip[data-st=ok]{border-color:var(--a-ok-50);background:var(--a-ok-15)}
+.dbgChip[data-st=bad]{border-color:var(--a-stop-45);background:var(--a-stop-15)}.dbgChip[data-st=bad] b{color:var(--c-stop-2)}
+.dbgChip[data-st=det]{border-color:var(--a-sky-35);background:var(--a-sky-12)}
+.dbgLog{flex:1;min-height:2.2rem;font-family:var(--mono);font-size:var(--t-xs);line-height:1.45;background:var(--c-bg-2);border:1px solid var(--c-line);border-radius:var(--r-sm);padding:.3rem .45rem;overflow:hidden;color:var(--c-mute);white-space:nowrap}
+.dbgLog div{overflow:hidden;text-overflow:ellipsis}
+.dbgLog .tx{color:var(--c-sky-3)}.dbgLog .rx{color:var(--c-text)}.dbgLog .err{color:var(--c-stop-2)}
+/* 자동 상태 한 줄: 디버깅 패널 위에 끼어든다. 넘치면 글자를 줄인다(Auto.fit). */
+.autobar{display:none;margin:1.9rem var(--s-2) 0;border-radius:var(--r-md);padding:var(--s-1) var(--s-2);
   font-size:var(--t-sm);line-height:1rem;color:var(--c-amber-2);background:var(--a-amber-15);border:1px solid var(--a-amber-50);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
 .autobar.show{display:block}
+.autobar.show~.dbg{top:3.7rem}
 .overlay{position:absolute;inset:0;z-index:5;display:none;flex-direction:column;align-items:center;justify-content:center;gap:var(--s-3);background:color-mix(in srgb,var(--c-panel) 72%,transparent);backdrop-filter:blur(3px);text-align:center;padding:var(--s-4)}
 .overlay.show{display:flex}
 .overlay p{margin:0;font-size:var(--t-md);color:var(--c-mute);max-width:26rem;line-height:1.5}
@@ -269,6 +296,8 @@ header{grid-column:1/-1;grid-row:1;display:flex;align-items:center;gap:var(--s-2
 #notice span:empty{display:none}
 #notice .btn{flex:none}
 #app.unit-qa #notice{display:none}
+/* 가로 화면은 두 스틱과 디버깅 패널에 높이를 다 쓴다. 상태는 디버깅 패널 위 줄에 같은 내용이 있다. */
+@media (orientation:landscape){#notice{display:none}#app{grid-template-rows:var(--h-head) 0 minmax(0,1fr);row-gap:0}#app>header{margin-bottom:var(--s-2)}}
 #app.unit-qa{grid-template-rows:var(--h-head) 0 minmax(0,1fr);row-gap:0}#app.unit-qa>header{margin-bottom:var(--s-2)}
 @media (orientation:landscape){#notice div{display:flex;align-items:baseline;gap:var(--s-2);white-space:nowrap;overflow:hidden}#notice b{flex:none}#notice span{overflow:hidden;text-overflow:ellipsis}}
 #notice[data-tone=ok] b{color:var(--c-ok-2)}
@@ -353,8 +382,8 @@ header{grid-column:1/-1;grid-row:1;display:flex;align-items:center;gap:var(--s-2
 
   <section id="notice" data-tone="" aria-live="polite"><div><b id="noticeTitle">기기가 연결되지 않았습니다</b><span id="noticeText"></span></div><button class="btn btn-sm" id="noticeBtn" type="button" hidden></button></section>
 
-  <section class="card" id="mapCard" aria-label="위치 패드">
-    <span class="title" id="mapTitle">현재 자세 · 위에서 본 모습</span>
+  <section class="card" id="mapCard" aria-label="디버깅">
+    <span class="title" id="mapTitle">디버깅</span>
     <div id="unitQa" hidden>
       <div id="qaPicker" class="qaOnly" role="group" aria-label="구동할 유닛 선택">
         <button class="btn" id="qaPick-yaw" type="button" aria-pressed="false" data-unit="yaw">기둥 회전</button>
@@ -375,17 +404,13 @@ header{grid-column:1/-1;grid-row:1;display:flex;align-items:center;gap:var(--s-2
       <p><label><input id="qaReachWired" type="checkbox"> 슬라이딩 원점 스위치를 연결했음</label> · 체크하기 전에는 슬라이딩 원점 잡기가 잠깁니다</p>
     </div>
     <div class="autobar num" id="autoBar"><span id="autoLine"></span></div>
-    <svg id="mapSvg" role="img" aria-label="위에서 본 현재 자세: 기둥, 슬라이딩 팔, 캐노피, 테이블" preserveAspectRatio="none">
-      <defs>
-        <radialGradient id="gFan" cx="0.5" cy="1" r="1"><stop offset="0" stop-color="#1e3a52"/><stop offset="1" stop-color="#14212d"/></radialGradient>
-      </defs>
-      <g id="mapStatic"></g>
-      <g id="mapDyn"></g>
-      <g id="mapTable"></g>
-      <g id="mapLabels"></g>
-    </svg>
-    <span class="badge" id="mapBadge">캐노피 방향 모름 · 캐노피 원점 전</span>
-    <div class="mapUnknown" id="mapUnknown"><b id="mapUnknownTitle"></b><span id="mapUnknownText"></span></div>
+    <div class="dbg" id="dbg" aria-label="디버깅">
+      <div class="dbgTop"><span class="dbgPill" id="dbgLink" data-st="off">BLE 연결 안 됨</span><span class="dbgPill" id="dbgState" data-st="off">—</span></div>
+      <div class="dbgAxes" id="dbgAxes"><div class="dbgHead"><span>축</span><span>스틱 명령 (−1 ~ +1)</span><span></span><span>위치</span><span></span></div></div>
+      <div class="dbgHome" id="dbgHome"></div>
+      <div class="dbgSensors" id="dbgSensors"></div>
+      <div class="dbgLog num" id="dbgLog"></div>
+    </div>
     <div class="overlay" id="connectOv">
       <p id="connectMsg">기기와 연결하면 조작할 수 있습니다.</p>
       <button class="btn btn-primary btn-lg" id="connectBig" type="button">기기 연결</button>
@@ -1220,7 +1245,7 @@ const Auto = {
   info(s) {
     let m;
     if ((m = s.match(/^site az (-?[\d.]+)$/))) { App.st.site = parseFloat(m[1]); return true; }
-    if ((m = s.match(/^table (-?[\d.]+) (-?[\d.]+)$/))) { App.st.table = { dist: parseFloat(m[1]), bearing: parseFloat(m[2]) }; MapR.drawTable(); return true; }
+    if ((m = s.match(/^table (-?[\d.]+) (-?[\d.]+)$/))) { App.st.table = { dist: parseFloat(m[1]), bearing: parseFloat(m[2]) }; return true; }
     if ((m = s.match(/^auto off - (.+)$/))) { App.toast('자동 꺼짐 · ' + (AUTO_OFF_KO[m[1]] || '수동 조작 (' + m[1] + ')')); return true; }
     return false;
   },
@@ -1330,87 +1355,71 @@ function doStop() {
 }
 
 /* =====================================================================
- *  렌더링: 지도, 다이얼, 헤더. 10 Hz 보고값을 프레임마다 부드럽게 따라간다.
+ *  디버깅 패널: 연결, 축별 명령·위치·동작, 센서 원시 입력, 최근 송수신을 한눈에 본다. 읽기 전용이다.
  * ===================================================================== */
-const CAN = { long: 2670, short: 1800 };              // 캐노피 천 크기(mm, AUTO_MODE.md). 긴 변이 절대 방향(heading)을 향한다
-const MapR = {
-  w: 0, h: 0, k: 0.1, px: 0, py: 0, els: {},
-  P(r, th) { return [this.px + r * this.k * Math.sin(th * D2R), this.py - r * this.k * Math.cos(th * D2R)]; },
-  resize(w, h) { if (w < 40 || h < 40) return; this.w = w; this.h = h; this.layout(); Auto.fit(); },
-  // 지도 배치. 자동 상태 줄이 보이면 그 줄 아래에서 시작해 겹치지 않게 한다.
-  layout() {
-    const w = this.w, h = this.h, bar = $('autoBar'); if (!w) return;
-    $('mapSvg').setAttribute('viewBox', `0 0 ${w} ${h}`);
-    const padT = bar.offsetHeight ? bar.offsetTop + bar.offsetHeight + 4 : 26, padB = 8, padL = 12, padR = 12;
-    // 축척은 실제 그대로다. 팔이 갈 수 있는 모든 자리에서 캐노피가 어느 방향을 향해도 잘리지 않게 범위를 잡는다.
-    const reachR = Math.hypot(CAN.long, CAN.short) / 2, xs = [], ys = [];
-    for (let a = CFG.A.yaw.min; a <= CFG.A.yaw.max; a++) for (const r of [CFG.A.reach.min, CFG.A.reach.max]) { xs.push(r * Math.sin(a * D2R)); ys.push(r * Math.cos(a * D2R)); }
-    const mmL = reachR - Math.min(...xs), mmR = Math.max(...xs) + reachR, mmT = Math.max(...ys) + reachR, mmB = reachR - Math.min(...ys);
-    const aw = w - padL - padR, ah = h - padT - padB;
-    this.k = Math.min(aw / (mmL + mmR), ah / (mmT + mmB));
-    this.fs = clamp(Math.round(10 * this.k / 0.127), 10, 15); this.sw = clamp(5 * this.k / 0.127, 5, 8);   // 글자·팔 굵기는 지도 배율에 비례
-    this.px = padL + mmL * this.k + (aw - (mmL + mmR) * this.k) / 2;
-    this.py = padT + mmT * this.k + (ah - (mmT + mmB) * this.k) / 2;
-    this.buildStatic(); this.buildDyn(); this.drawTable(); this.draw(); App.dirty = true;
+// 원점 잡기(접기는 0 기록)를 지금 할 수 없는 이유. 빈 문자열이면 가능하다. 더보기 원점·기준 탭과 디버깅 패널이 같이 쓴다.
+function homeBlocked(a) {
+  const st = App.st;
+  if (st.conn !== 'on' || st.qa === null) return '기기를 먼저 연결하세요';
+  if (!App.axisEnabled(a)) return '유닛 QA에서 이 축을 선택하지 않았습니다';
+  if (st.state === 'FAULT') return '고장을 먼저 해제하세요';
+  if (st.state === 'HOMING') return '다른 원점을 잡는 중입니다';
+  if (st.run.some(Boolean) || Holds.active) return '모든 축이 멈춘 뒤에 누르세요';
+  if (a === 'reach' && !$('qaReachWired').checked) return '개별 조작 화면에서 슬라이딩 원점 스위치 연결을 먼저 체크하세요';
+  return '';
+}
+const HOME_CMD = { yaw: 'home yaw', reach: 'home reach', canopy: 'home canopy', lift: 'zero lift' };
+// 센서 원시 값(LOW '0' / HIGH '1')을 말로 바꾼다. 점검 탭과 디버깅 패널이 같이 쓴다.
+function sensorView(kind, raw) {
+  if (raw !== '0' && raw !== '1') return ['unk', '미확인'];
+  if (kind === 'nc') return raw === '0' ? ['ok', '정상'] : ['bad', '열림'];
+  if (kind === 'hall') return raw === '0' ? ['det', '감지'] : ['unk', '미감지'];
+  return raw === '0' ? ['ok', '안 눌림'] : ['unk', '눌림/미연결'];
+}
+const Dbg = {
+  rows: {}, chips: {}, homes: {},
+  build() {
+    const ax = $('dbgAxes');
+    for (const a of CFG.AXES) {
+      const row = el('div', 'dbgAxis'), bar = el('span', 'dbgBar'), fill = el('i'), val = el('b', 'num'), cmd = el('span', 'num dbgCmd'), dot = el('em');
+      bar.appendChild(fill); row.append(el('span', 'dbgName', CFG.A[a].label), bar, cmd, val, dot); ax.appendChild(row);
+      this.rows[a] = { row, fill, val, cmd, dot };
+    }
+    const hg = $('dbgHome');
+    for (const [a, label] of [['yaw', '기둥 원점'], ['reach', '슬라이딩 원점'], ['canopy', '캐노피 원점'], ['lift', '접기 0 기록']]) {
+      const b = el('button', 'btn btn-sm dbgHomeBtn'); b.type = 'button'; b.id = 'dbgHome-' + a; b.append(el('i'), el('span', '', label));
+      b.addEventListener('click', () => { if (!homeBlocked(a)) App.send(HOME_CMD[a]); }); hg.appendChild(b); this.homes[a] = b;
+    }
+    const sg = $('dbgSensors');
+    for (const [, , items] of Check.groups) for (const [key, name, pin, kind] of items) {
+      const chip = el('span', 'dbgChip'); chip.append(el('b', '', name), el('small', 'num', 'IO' + pin)); sg.appendChild(chip);
+      this.chips[key] = { chip, kind };
+    }
   },
-  arc(r, a0, a1, sweep) { const [x0, y0] = this.P(r, a0), [x1, y1] = this.P(r, a1), R = r * this.k; return `M${x0} ${y0}A${R} ${R} 0 0 ${sweep} ${x1} ${y1}`; },
-  buildStatic() {
-    const root = $('mapStatic'); root.innerHTML = '';
-    const g = svg('g', {}, root), { min, max } = CFG.A.yaw, rI = CFG.A.reach.min, rO = CFG.A.reach.max;
-    const [ax, ay] = this.P(rI, min), [bx, by] = this.P(rO, min), [cx, cy] = this.P(rO, max), [dx, dy] = this.P(rI, max), RO = rO * this.k, RI = rI * this.k;
-    svg('path', { d: `M${ax} ${ay}L${bx} ${by}A${RO} ${RO} 0 0 1 ${cx} ${cy}L${dx} ${dy}A${RI} ${RI} 0 0 0 ${ax} ${ay}Z`, fill: 'url(#gFan)', stroke: 'none' }, g);
-    for (const r of [1000, 1400]) svg('path', { d: this.arc(r, min, max, 1), fill: 'none', stroke: 'var(--c-map-line)', 'stroke-dasharray': '2 5', opacity: .7 }, g);
-    const [tx, ty] = this.P(rO, 0);
-    svg('line', { x1: this.px, y1: this.py, x2: tx, y2: ty, stroke: 'var(--c-map-line)', 'stroke-dasharray': '3 4' }, g);
-    this.els.lim = {
-      outer: svg('path', { d: this.arc(rO, min, max, 1), fill: 'none', stroke: 'var(--c-map-line)', 'stroke-width': 1.5 }, g),
-      inner: svg('path', { d: this.arc(rI, min, max, 1), fill: 'none', stroke: 'var(--c-map-line)', 'stroke-width': 1.5 }, g),
-      neg: svg('line', { x1: ax, y1: ay, x2: bx, y2: by, stroke: 'var(--c-map-line)', 'stroke-width': 1.5 }, g),
-      pos: svg('line', { x1: dx, y1: dy, x2: cx, y2: cy, stroke: 'var(--c-map-line)', 'stroke-width': 1.5 }, g),
-    };
-    const lab = (t, x, y, anchor) => { const e = svg('text', { x, y, 'font-size': this.fs, fill: 'var(--c-mute-2)', 'text-anchor': anchor || 'start' }, g); e.textContent = t; return e; };
-    const [lx, ly] = this.P(rO + 60, min); lab('−89°', lx, ly + 4, 'end');
-    const [rx, ry] = this.P(rO + 60, max); lab('+46°', rx, ry);
-    lab('0°', tx, ty - 6, 'middle');
-    const top = $('mapLabels'); top.innerHTML = '';
-    const ringLab = (t, x, y) => { const e = lab(t, x, y, 'end'); Object.assign(e.style, { paintOrder: 'stroke', stroke: 'var(--c-bg)', strokeWidth: '3px', strokeLinejoin: 'round' }); top.appendChild(e); };
-    const [ix, iy] = this.P(rI, (min + max) / 2 - 30); ringLab('600 mm', ix - 4, iy - 4);
-    const [ox, oy] = this.P(rO, (min + max) / 2 - 40); ringLab('1840 mm', ox - 6, oy);
-    svg('circle', { id: 'mapPole', cx: this.px, cy: this.py, r: this.sw * 1.8, fill: 'var(--c-steel-2)', stroke: 'var(--c-steel-3)', 'stroke-width': 2 }, root);
-    root.appendChild(lab('기둥', this.px + this.sw * 2.8, this.py + this.fs * 1.6));
-  },
-  buildDyn() {
-    const g = $('mapDyn'); g.innerHTML = ''; const e = this.els;
-    e.arm = svg('line', { id: 'mapArm', x1: this.px, y1: this.py, stroke: 'var(--c-steel)', 'stroke-width': this.sw, 'stroke-linecap': 'round' }, g);
-    e.canG = svg('g', {}, g);
-    const cw = CAN.short * this.k, ch = CAN.long * this.k;   // 방향 0°에서 긴 변이 위(요 0° 쪽)를 향한다
-    e.canRect = svg('rect', { id: 'mapCanopy', x: -cw / 2, y: -ch / 2, width: cw, height: ch, rx: Math.min(6, cw / 8), fill: 'var(--c-sky)', 'fill-opacity': .4, stroke: 'var(--c-sky-3)', 'stroke-width': 1.5 }, e.canG);
-    e.canFront = svg('line', { x1: -cw / 4, y1: -ch / 2 + 4, x2: cw / 4, y2: -ch / 2 + 4, stroke: 'var(--c-sky-4)', 'stroke-width': 2, 'stroke-linecap': 'round' }, e.canG);
-    svg('circle', { r: 3.5, fill: 'var(--c-sky-4)' }, e.canG);
-  },
-  // 테이블 자리(`table` 조회값: 기둥 기준 거리 mm, 요와 같은 각도계의 방향): 점으로만 표시한다.
-  drawTable() {
-    const g = $('mapTable'), t = App.st.table; g.innerHTML = ''; this.els.table = null; if (!t || !this.w) return;
-    const [x, y] = this.P(t.dist, t.bearing), r = this.sw * 3;
-    svg('circle', { cx: x, cy: y, r, fill: 'none', stroke: 'var(--c-amber-2)', 'stroke-width': 1.5, 'stroke-dasharray': '4 3' }, g);
-    svg('circle', { id: 'tableDot', cx: x, cy: y, r: this.sw * .6, fill: 'var(--c-amber-2)' }, g);
-    const e = svg('text', { x, y: y + r + this.fs, 'font-size': this.fs, fill: 'var(--c-amber-2)', 'text-anchor': 'middle', stroke: 'var(--c-panel)', 'stroke-width': 3, 'paint-order': 'stroke' }, g); e.textContent = '테이블';
-    this.els.table = { y, r, lab: e }; App.dirty = true;
-  },
-  draw() {
-    const e = this.els; if (!e.arm) return;
-    const st = App.st, d = App.disp, r = clamp(d.reach, CFG.A.reach.min, CFG.A.reach.max), [tx, ty] = this.P(r, d.yaw);
-    // 원점 전 위치는 켜진 자리를 0으로 센 값이라 실제 자세가 아니다: 기둥 회전·슬라이딩 원점 전에는 그리지 않는다.
-    const known = !!(st.homed[0] && st.homed[1]), dirKnown = known && !!st.homed[2];
-    e.arm.style.display = known ? '' : 'none'; e.canG.style.display = known ? '' : 'none';
-    e.canRect.setAttribute('stroke-dasharray', dirKnown ? '' : '6 5'); e.canRect.setAttribute('fill-opacity', dirKnown ? .4 : .12); e.canFront.style.display = dirKnown ? '' : 'none';
-    e.arm.setAttribute('x2', tx); e.arm.setAttribute('y2', ty);
-    e.canG.setAttribute('transform', `translate(${tx} ${ty}) rotate(${CFG.CANOPY_YAW_SIGN * d.yaw + d.canopy})`);
-    if (e.table) e.table.lab.setAttribute('y', ty < e.table.y ? e.table.y + e.table.r + this.fs : e.table.y - e.table.r - 4);   // 테이블 이름표는 캐노피 반대쪽에 둔다
-    const atMin = st.homed[0] && st.pos.yaw <= CFG.A.yaw.min + 0.05, atMax = st.homed[0] && st.pos.yaw >= CFG.A.yaw.max - 0.05;
-    const rMin = st.homed[1] && st.pos.reach <= CFG.A.reach.min + 0.05, rMax = st.homed[1] && st.pos.reach >= CFG.A.reach.max - 0.05;
-    const lim = (el, on) => el.setAttribute('stroke', on ? 'var(--c-amber)' : 'var(--c-map-line)');
-    lim(e.lim.neg, atMin); lim(e.lim.pos, atMax); lim(e.lim.inner, rMin); lim(e.lim.outer, rMax);
+  update() {
+    const st = App.st, on = st.conn === 'on', age = on ? Math.round(now() - st.lastS) : null, live = on && age <= 1500;
+    $('dbgLink').dataset.st = !on ? 'off' : live ? 'ok' : 'bad';
+    $('dbgLink').textContent = !on ? 'BLE 연결 안 됨' : (live ? 'BLE 수신 중 · ' + age + ' ms 전' : 'BLE 신호 없음 · ' + (age / 1000).toFixed(1) + ' 초');
+    $('dbgState').textContent = on ? (STATE_KO[st.state] || st.state) + (st.faults.length ? ' · ' + st.faults.join(', ') : '') + (st.phase !== 'IDLE' ? ' · ' + st.phase : '') : '—';
+    $('dbgState').dataset.st = !on ? 'off' : st.state === 'FAULT' ? 'bad' : st.state === 'READY' ? 'ok' : 'warn';
+    CFG.AXES.forEach((a, i) => {
+      const r = this.rows[a], s = Holds.active === Sticks ? Sticks.sent[a] : 0, run = on && !!st.run[i];
+      r.fill.style.width = Math.abs(s) * 50 + '%'; r.fill.classList.toggle('neg', s < 0);
+      r.cmd.textContent = s ? (s > 0 ? '+' : '') + s.toFixed(2) : '0';
+      r.val.textContent = on ? f1(st.pos[a]) + ' ' + CFG.A[a].unit + (st.homed[i] ? '' : ' (원점 전)') : '—';
+      r.dot.dataset.st = run ? 'run' : 'idle'; r.dot.textContent = run ? '동작' : '정지';
+    });
+    CFG.AXES.forEach((a, i) => {
+      const b = this.homes[a], why = homeBlocked(a), homing = on && st.state === 'HOMING' && st.phase !== 'IDLE' && !st.homed[i];
+      b.disabled = !!why; b.title = why || (a === 'lift' ? '현재 위치를 접기 0 mm로 기록합니다' : CFG.A[a].label + ' 원점을 잡습니다. 기구가 움직입니다');
+      b.dataset.st = on && st.homed[i] ? 'done' : homing ? 'busy' : 'none';
+    });
+    for (const key in this.chips) {
+      const c = this.chips[key], [s, label] = sensorView(c.kind, live ? st.qaInputs[key] : undefined);
+      c.chip.dataset.st = s; c.chip.title = label;
+    }
+    const log = App.log.filter(e => !e.periodic).slice(-5);
+    $('dbgLog').innerHTML = log.map(e => `<div class="${e.dir === 'tx' ? 'tx' : /^(ERR|FAULT)/.test(e.line) ? 'err' : 'rx'}">${e.dir === 'tx' ? '›' : '‹'} ${esc(e.line)}</div>`).join('') || '<div class="mute">아직 주고받은 줄이 없습니다</div>';
   },
 };
 
@@ -1622,7 +1631,7 @@ const UI = {
     $('manualView').setAttribute('aria-pressed', String(individual));
     $('manualView').textContent = individual ? '패드 조작' : '개별 조작';
     $('unitNote').textContent = qa ? '선택한 유닛만 구동 · 해당 리밋과 비상정지는 항상 감시 · 자동 제어 금지' : '부위를 고르고 방향 버튼을 누르는 동안만 움직입니다. 손을 떼면 멈춥니다. 모든 리밋과 비상정지는 계속 감시합니다.';
-    $('mapTitle').textContent = qa ? '유닛 QA · 선택한 축만 시험' : individual ? '개별 조작 · 부위를 골라 방향 버튼으로' : '위치 패드 · 기둥 회전 + 슬라이딩';
+    $('mapTitle').textContent = qa ? '유닛 QA · 선택한 축만 시험' : individual ? '개별 조작 · 부위를 골라 방향 버튼으로' : '디버깅';
     Notice.update();
     Qa.update();
     const pill = $('statePill'); pill.dataset.s = on ? st.state : 'OFF'; pill.textContent = STATE_KO[on ? st.state : 'OFF'] || st.state;
@@ -1636,18 +1645,13 @@ const UI = {
     for (const id of ['stickL', 'stickR']) $(id).classList.toggle('auto', autoOn);
     const line = autoOn ? Auto.text(st.auto) : '';
     if (line !== this.autoLine) {
-      const bar = $('autoBar'), was = bar.classList.contains('show'); this.autoLine = line; $('autoLine').textContent = line; bar.classList.toggle('show', autoOn); Auto.fit();
-      if (was !== autoOn) MapR.layout();           // 상태 줄이 생기거나 사라지면 지도를 그 아래로 다시 배치한다
+      const bar = $('autoBar'); this.autoLine = line; $('autoLine').textContent = line; bar.classList.toggle('show', autoOn); Auto.fit();
     }
     for (const id of ['stickL', 'stickR']) $(id).classList.toggle('off', on && !jog);
     for (const a of CFG.AXES) $((a === 'yaw' || a === 'reach' ? 'stL' : 'stR') + a).textContent = on ? f1(st.pos[a]) + ' ' + CFG.A[a].unit : '—';
     canopyMode();
     document.querySelectorAll('.hold:not([data-recovery])').forEach(b => { b.disabled = !jog || !App.axisEnabled(b.dataset.axis) || (b.dataset.axis === 'yaw' && st.jog === null); });
-    const poseKnown = !!(st.homed[0] && st.homed[1]), homing = st.state === 'HOMING';
-    $('mapBadge').classList.toggle('show', on && poseKnown && !homing && !st.homed[2]);
-    $('mapUnknown').classList.toggle('show', on && (!poseKnown || homing));
-    $('mapUnknownTitle').textContent = homing ? '원점 잡는 중 · ' + st.phase : '원점 전이라 지금 자세를 알 수 없습니다';
-    $('mapUnknownText').textContent = homing ? '끝나면 실제 자세가 표시됩니다.' : '켜진 자리를 0으로 센 값만 있습니다. 더보기 → 원점·기준에서 기둥 회전과 슬라이딩 원점을 잡으면 실제 자세가 표시됩니다.';
+    Dbg.update();
     CFG.AXES.forEach((a, i) => $((a === 'yaw' || a === 'reach' ? 'stL' : 'stR') + a).classList.toggle('unh', on && !st.homed[i]));
     $('connectOv').classList.toggle('show', !on);
     $('fault').classList.toggle('show', on && st.state === 'FAULT');
@@ -1660,7 +1664,7 @@ function frame() {
   const t = now(), dt = Math.min((t - lastFrame) / 1000, 0.1); lastFrame = t; const st = App.st, d = App.disp;
   let moving = false;
   for (const a of CFG.AXES) { const diff = st.pos[a] - d[a]; if (Math.abs(diff) < 0.02) d[a] = st.pos[a]; else { d[a] += diff * Math.min(1, dt * 14); moving = true; } }
-  if (App.dirty || moving) { App.dirty = false; MapR.draw(); Sticks.draw(); UI.update(); }
+  if (App.dirty || moving) { App.dirty = false; Sticks.draw(); UI.update(); }
   if (App.logDirty) Panels.log();
   requestAnimationFrame(frame);
 }
@@ -1722,8 +1726,8 @@ const Panels = {
     $('wReach').textContent = on ? f1(st.pos.reach) + ' mm' + (st.homed[1] ? ' · 기준 있음' : '') : '—';
     $('wCanopy').textContent = on ? f1(st.pos.canopy) + '°' + (st.homed[2] ? ' · 기준 있음' : '') : '—';
     $('wLift').textContent = on ? f1(st.pos.lift) + ' mm' + (st.homed[3] ? ' · 기준 있음' : '') : '—';
-    $('timeBtn').disabled = !on; $('homeBtn').disabled = !App.axisEnabled('yaw') || busy || running;
-    $('homeReach').disabled = !App.axisEnabled('reach') || busy || running || !$('qaReachWired').checked; $('homeCanopy').disabled = !App.axisEnabled('canopy') || busy || running; $('zeroLift').disabled = !App.axisEnabled('lift') || busy || running;
+    $('timeBtn').disabled = !on;
+    for (const [id, a] of [['homeBtn', 'yaw'], ['homeReach', 'reach'], ['homeCanopy', 'canopy'], ['zeroLift', 'lift']]) { const why = homeBlocked(a); $(id).disabled = !!why; $(id).title = why; }
     const step = (id, done, cur) => { const e = $(id); e.classList.toggle('done', !!done); e.classList.toggle('cur', !!cur); };
     const h = st.homed; step('st-time', tDone, on && !tDone); step('st-yaw', on && h[0], tDone && !h[0]); step('st-reach', on && h[1], h[0] && !h[1]); step('st-canopy', on && h[2], h[1] && !h[2]); step('st-lift', on && h[3], h[2] && !h[3]);
     CFG.AXES.forEach((a, i) => { $('mv-cur-' + a).textContent = on ? f1(st.pos[a]) + ' ' + CFG.A[a].unit : '—'; const ok = on && App.axisEnabled(a) && st.state === 'READY' && CFG.A[a].verified && h[i]; $('mv-in-' + a).disabled = !ok; $('mv-btn-' + a).disabled = !ok; });
@@ -1779,7 +1783,7 @@ link.onState = s => {
   if (s === 'off') {
     Jog.pending = null;
     if (st.conn === 'on') App.toast('연결이 끊겼습니다'); st.conn = 'off'; st.state = 'OFF'; st.hold = { on: false, deg: 0 }; st.holdKnown = false; Chold.clear(); Holds.release(); stopHb();
-    st.auto = { ...st.auto, on: false }; st.site = null; st.table = null; Auto.sent.length = 0; MapR.drawTable();   // 기기의 자동은 그대로 돈다. 앱은 표시만 지운다.
+    st.auto = { ...st.auto, on: false }; st.site = null; st.table = null; Auto.sent.length = 0;   // 기기의 자동은 그대로 돈다. 앱은 표시만 지운다.
     st.qa = null; st.jog = null; st.qaUnits = []; st.qaInputs = {};
   }
   else if (s === 'on') { st.conn = 'on'; startHb(); }
@@ -1792,7 +1796,7 @@ link.onState = s => {
  * ===================================================================== */
 function init() {
   const st = App.st;
-  Panels.buildMove(); Qa.build(); Jog.build(); Check.build();
+  Panels.buildMove(); Qa.build(); Jog.build(); Check.build(); Dbg.build();
   for (const side of ['L', 'R']) { const b = $('stick' + side + 'Base'); b.addEventListener('pointerdown', e => Sticks.down(e, side)); b.addEventListener('pointermove', e => Sticks.move(e)); }
   document.querySelectorAll('.hold').forEach(bindHold);
   // A failed/lost pointer capture must not leave a previous + hold transmitting forever.
@@ -1831,13 +1835,11 @@ function init() {
     if (App.send(`table ${r1(d)} ${r1(b)}`)) { App.send('table'); $('tableDistIn').value = ''; $('tableBearIn').value = ''; }
   });
   $('timeBtn').addEventListener('click', () => { App.send('time ' + isoUtc()); setTimeout(() => App.send('status'), 300); });
-  $('homeBtn').addEventListener('click', () => App.send('home yaw'));
-  $('homeReach').addEventListener('click', () => App.send('home reach')); $('homeCanopy').addEventListener('click', () => App.send('home canopy')); $('zeroLift').addEventListener('click', () => App.send('zero lift'));
+  for (const [id, a] of [['homeBtn', 'yaw'], ['homeReach', 'reach'], ['homeCanopy', 'canopy'], ['zeroLift', 'lift']]) $(id).addEventListener('click', () => App.send(HOME_CMD[a]));
   const rawSend = () => { const v = $('rawIn').value.trim(); if (!v) return; if (App.send(v)) $('rawIn').value = ''; };
   $('rawSend').addEventListener('click', rawSend); $('rawIn').addEventListener('keydown', e => { if (e.key === 'Enter') rawSend(); });
   document.querySelectorAll('[data-cmd]').forEach(b => b.addEventListener('click', () => App.send(b.dataset.cmd)));
   $('logPeriodic').addEventListener('change', () => { App.logDirty = true; }); $('logClear').addEventListener('click', () => { App.log.length = 0; App.logDirty = true; });
-  const ro = new ResizeObserver(en => { for (const e of en) MapR.resize(e.contentRect.width, e.contentRect.height); }); ro.observe($('mapCard'));
 
   if (App.mockMode) {
     App.mock = new MockDevice(); window.__mock = App.mock.api();
