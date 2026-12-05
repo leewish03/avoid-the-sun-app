@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1419">
 <meta name="mobile-web-app-capable" content="yes">
 <title>캐노피 조종</title>
@@ -42,12 +42,16 @@ html{font-size:clamp(11px,min(1.8957vw,4.1026vh),24px)}
 /* 세로 화면에 안내 띠(2.5rem)가 있는 동안은 띠를 뺀 길이가 기준 폭 52.75rem이 되게 한다: 100vh = 55.25rem */
 @media (orientation:portrait){html:has(body.hint){font-size:clamp(11px,min(1.81vh,4.1026vw),24px)}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
 html,body{margin:0;height:100%;background:var(--c-bg);color:var(--c-text);font-family:var(--font);overflow:hidden;overscroll-behavior:none}
 body{position:fixed;inset:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;touch-action:manipulation}
+button,button *,svg,svg *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 button:disabled{cursor:default}
 input,select{font:inherit;color:var(--c-text);background:var(--c-bg-2);border:1px solid var(--c-line-2);border-radius:var(--r-sm);padding:var(--s-1) var(--s-2);min-width:0}
 input:focus,select:focus{outline:2px solid var(--a-sky-35);outline-offset:0}
+@media (pointer:coarse){input,select,textarea{font-size:max(16px,1rem)}}
 svg text{font-family:var(--font)}
 .num{font-variant-numeric:tabular-nums}
 .mute{color:var(--c-mute)}
@@ -99,7 +103,7 @@ header{grid-column:1/-1;grid-row:1;display:flex;align-items:center;gap:var(--s-2
 .autoSw[aria-checked=true] i{background:var(--c-amber)}
 .autoSw[aria-checked=true] i::after{transform:translateX(1em);background:var(--c-text)}
 .mockbadge{font-size:var(--t-xs);font-weight:800;letter-spacing:.08em;color:var(--c-bg);background:var(--c-amber);border-radius:var(--r-sm);padding:.15em .45em}
-#unitQa{position:absolute;inset:2.2rem 1rem .7rem;display:flex;flex-direction:column;justify-content:center;gap:.45rem;z-index:3;overflow:auto}
+#unitQa{position:absolute;inset:2.2rem 1rem .7rem;display:flex;flex-direction:column;justify-content:safe center;gap:.45rem;z-index:3;overflow:auto}
 #unitQa[hidden]{display:none}
 #unitQa p{margin:0;color:var(--c-mute);font-size:var(--t-sm)}
 #qaReachWired{width:.8rem;height:.8rem;margin:0;vertical-align:middle}
@@ -122,10 +126,11 @@ header{grid-column:1/-1;grid-row:1;display:flex;align-items:center;gap:var(--s-2
 #qaInputs [data-level="0"],#qaFaultInputs [data-level="0"]{border-color:var(--a-ok-50)}
 #qaLink{margin-left:auto;color:var(--c-ok-2);font-size:var(--t-sm)}
 #qaBadge{white-space:nowrap;flex:none}
-#app.unit-qa .side{display:none}
-#app.unit-qa #mapCard{grid-column:1/3;opacity:1}
-#app.unit-qa #mapSvg,#app.unit-qa #mapReadout{visibility:hidden}
-#app.unit-qa #mapHint,#app.unit-qa #mapBadge{display:none}
+#app:is(.unit-qa,.axis-view) .side{display:none}
+#app:is(.unit-qa,.axis-view) #mapCard{grid-column:1/3;opacity:1}
+#app:is(.unit-qa,.axis-view) #mapSvg,#app:is(.unit-qa,.axis-view) #mapReadout{visibility:hidden}
+#app:is(.unit-qa,.axis-view) #mapHint,#app:is(.unit-qa,.axis-view) #mapBadge{display:none}
+#app:not(.unit-qa) .qaOnly{display:none!important}
 
 /* ---------- 카드 공통 ---------- */
 .card{background:var(--c-panel);border:1px solid var(--c-line);border-radius:var(--r-lg);position:relative;overflow:hidden;min-height:0;min-width:0;animation:reveal .5s var(--ease) backwards;transition:opacity var(--dur)}
@@ -282,6 +287,7 @@ header{grid-column:1/-1;grid-row:1;display:flex;align-items:center;gap:var(--s-2
       <span class="chip" id="chipCanopy">캐노피<b>—</b></span>
       <span class="chip" id="chipLift">접기<b>—</b></span>
     </div>
+    <button class="gear" id="manualView" type="button" aria-pressed="false" disabled>개별 조작</button>
     <button class="autoSw" id="autoBtn" type="button" role="switch" aria-checked="false" aria-label="자동 모드" disabled><i></i>자동</button>
     <button class="gear" id="gearBtn" type="button" aria-label="세부 화면 열기">⚙ 세부</button>
   </header>
@@ -289,14 +295,14 @@ header{grid-column:1/-1;grid-row:1;display:flex;align-items:center;gap:var(--s-2
   <section class="card" id="mapCard" aria-label="위치 패드">
     <span class="title" id="mapTitle">① 위치 패드 · 요 + 뻗기</span><span class="hint" id="mapHint"></span>
     <div id="unitQa" hidden>
-      <div id="qaPicker" role="group" aria-label="구동할 유닛 선택">
+      <div id="qaPicker" class="qaOnly" role="group" aria-label="구동할 유닛 선택">
         <button class="btn" id="qaPick-yaw" type="button" aria-pressed="false" data-unit="yaw">요 YAW</button>
         <button class="btn" id="qaPick-reach" type="button" aria-pressed="false" data-unit="reach">뻗기</button>
         <button class="btn" id="qaPick-canopy" type="button" aria-pressed="false" data-unit="canopy">캐노피</button>
         <button class="btn" id="qaPick-lift" type="button" aria-pressed="false" data-unit="lift">접기</button>
         <button class="btn btn-ghost" id="qaNone" type="button">전체 해제</button>
       </div>
-      <p>선택한 유닛만 구동 · 해당 리밋과 비상정지는 항상 감시 · 자동 제어 금지</p>
+      <p id="unitNote">선택한 유닛만 구동 · 해당 리밋과 비상정지는 항상 감시 · 자동 제어 금지</p>
       <div class="qaRow">
         <select id="qaAxis" aria-label="조작할 축"><option value="yaw">요 YAW</option><option value="reach">뻗기</option><option value="canopy">캐노피</option><option value="lift">접기</option></select>
         <button class="btn hold" id="qaMinus" type="button" data-axis="yaw" data-s="-1" disabled>YAW −</button>
@@ -361,7 +367,7 @@ header{grid-column:1/-1;grid-row:1;display:flex;align-items:center;gap:var(--s-2
     <div id="qaFaultInputs" hidden></div>
     <div class="faultSteps">
       <div class="faultStep">
-        <h3>1. 리밋에서 빼내기 (recover · 1회 소량)</h3>
+        <h3>1. 리밋에서 빼내기 (누르는 동안 · 떼면 정지)</h3>
         <div class="row" id="recoverRow"></div>
         <p id="recoverNote"></p>
       </div>
@@ -536,7 +542,7 @@ const link = {
     const q = this.queue;
     if (line === 'stop') q.unshift(line);
     else if (line === 'hb') { if (!q.includes('hb')) q.push(line); }
-    else if (line.startsWith('jogv ')) {
+    else if (/^(jogv|recoverv) /.test(line)) {
       const key = line.split(' ').slice(0, 2).join(' ') + ' ';
       for (let i = q.length - 1; i >= 0; i--) if (q[i].startsWith(key)) q.splice(i, 1);
       q.push(line);
@@ -627,6 +633,7 @@ class MockDevice {
     this.faults = 0; this.forced = { estop: false, yawPos: false, yawNeg: false, foldUp: false, foldDown: false };
     this.homing = { phase: 'IDLE' }; this.hold = { on: false, target: 0, last: null, atLimit: false };
     this.jogvLast = {}; this.jogvMask = 0; this.jogvSlew = 0;
+    this.recovervLast = {}; this.recovervMask = 0;
     this.timeKnown = false; this.timeBase = 0; this.timeMs = 0; this.lastRxMs = now(); this.silenceReported = false;
     this.rxLine = ''; this.rxOver = false; this.statusAcc = 0; this.lastTick = now(); this.choldErr = '';
     this.auto = { on: false, last: 0, code: 'NOTIME', alt: 0, yaw: 0, reach: 0, head: 0, shift: 0 };
@@ -673,10 +680,11 @@ class MockDevice {
     const m = this.mv[a]; if (Math.abs(target - this.pos[a]) < 1e-9) { m.target = null; return; }
     m.target = target; m.speed = Math.max(speed, 1e-6); m.dir = target > this.pos[a] ? 1 : -1; m.kind = kind;
     if (kind !== 'jogv' && kind !== 'hold') { this.jogvMask &= ~this.bit(a); }
+    if (kind !== 'recoverv') this.recovervMask &= ~this.bit(a);
 
   }
   stopMove(a) { this.mv[a].target = null; }
-  forceStopAll() { for (const a of CFG.AXES) this.stopMove(a); this.jogvMask = 0; }
+  forceStopAll() { for (const a of CFG.AXES) this.stopMove(a); this.jogvMask = 0; this.recovervMask = 0; }
   stopAll() { this.homing.phase = 'IDLE'; this.homingActive = false; this.forceStopAll(); this.hold.on = false; }
   dropTrust() { for (const a of CFG.AXES) this.homed[a] = false; this.homingActive = false; this.homing.phase = 'IDLE'; }
   latch(bits) {
@@ -694,7 +702,7 @@ class MockDevice {
     if (this.unitOn('yaw') && !inp.yawNegOk) add |= FAULT_BITS['LIM_YAW-'];
     if (this.unitOn('lift') && !inp.foldUpOk) add |= FAULT_BITS.LIM_FOLD_UP;
     if (this.unitOn('lift') && !inp.foldDownOk) add |= FAULT_BITS.LIM_FOLD_DOWN;
-    if (this.qaMode) { const line = this.qaInputs(); if (line !== this.qaInputsShown) { this.qaInputsShown = line; this.emit(line); } }
+    { const line = this.qaInputs(); if (line !== this.qaInputsShown) { this.qaInputsShown = line; this.emit(line); } }
     if (add & ~this.faults) this.latch(add);
     if (this.forced.estop) this.forced.estop = false;            // 비상정지는 순간 입력으로 흉내: 래치만 남는다
 
@@ -704,6 +712,7 @@ class MockDevice {
       this.stopAll(); if (!this.silenceReported) { this.silenceReported = true; this.emit('INFO link silent - stopped'); }
     }
     for (const a of CFG.AXES) { const b = this.bit(a); if ((this.jogvMask & b) && t - (this.jogvLast[a] || 0) > CFG.JOGV_EXPIRY_MS) { this.jogvMask &= ~b; if (this.mv[a].kind === 'jogv') this.stopMove(a); this.jogvSlew = a === 'canopy' ? 0 : this.jogvSlew; } }
+    this.expireRecovery(t);
     if (this.auto.on && t - this.auto.last >= this.autoPeriod) this.autoUpdate();
     if (this.hold.on) {
       if (this.jogvMask & this.bit('canopy')) this.hold.target = clamp(this.hold.target + CFG.A.canopy.jog * this.jogvSlew * dt, -180, 180);
@@ -767,16 +776,16 @@ class MockDevice {
       for (const a of CFG.AXES) if (!this.unitOn(a)) this.homed[a] = false;
       this.qaInfo(); this.emit(this.qaInputs()); return;
     }
-    if (this.qaMode && ((['jog', 'recover', 'move', 'home', 'zero', 'jogv'].includes(verb) && !this.unitOn(a1)) || (verb === 'auto' && a1 === 'on') || (verb === 'chold' && a1 !== 'off'))) return this.emit('ERR QA_UNIT_OFF');
+    if (this.qaMode && ((['jog', 'recover', 'move', 'home', 'zero', 'jogv', 'recoverv'].includes(verb) && !(verb === 'recoverv' && Math.abs(num(a2)) < CFG.DEADZONE) && !this.unitOn(a1)) || (verb === 'auto' && a1 === 'on') || (verb === 'chold' && a1 !== 'off'))) return this.emit('ERR QA_UNIT_OFF');
     const simple = ['help', 'status', 'stop', 'reset', 'hb'];
     if (simple.includes(verb)) { if (a1) return this.emit('ERR no arguments expected'); return this['c_' + verb](); }
-    if (['jog', 'recover', 'move', 'home', 'zero', 'jogv'].includes(verb)) {
+    if (['jog', 'recover', 'move', 'home', 'zero', 'jogv', 'recoverv'].includes(verb)) {
       if (!CFG.AXES.includes(a1)) return this.emit('ERR unknown axis (yaw|reach|canopy|lift)');
       let v = 0;
-      if (verb === 'jogv') { v = num(a2); if (!(v >= -1 && v <= 1)) return this.emit('ERR speed must be -1..1'); }
+      if (verb === 'jogv' || verb === 'recoverv') { v = num(a2); if (!(v >= -1 && v <= 1)) return this.emit('ERR speed must be -1..1'); }
       else if (verb === 'jog' || verb === 'recover' || verb === 'move') { v = num(a2); if (!isFinite(v)) return this.emit('ERR value must be a finite number'); }
       else if (a2) return this.emit('ERR no value expected');
-      if (verb !== 'jogv' || Math.abs(v) >= CFG.DEADZONE) this.autoOff(verb);       // 수동 명령은 허가 검사보다 먼저 자동을 끈다 (jogv … 0은 제외)
+      if (!['jogv', 'recoverv'].includes(verb) || Math.abs(v) >= CFG.DEADZONE) this.autoOff(verb);
       return this['c_' + verb](a1, v);
     }
     if (verb === 'chold') {
@@ -819,7 +828,7 @@ class MockDevice {
   c_help() { ['status | stop | reset | jog <axis> <delta> | recover <axis> <delta> | move <axis> <pos>', 'home <yaw|reach|canopy> | zero lift | time <ISO-UTC>', 'jogv <axis> <-1..1> (hold, resend every 100 ms) | hb | chold <deg>|off', 'auto [on|off] | site [az <0..360>] | table [<0..3000 mm> <-180..180 deg>]', 'axes: yaw(deg) reach(mm) canopy(deg) lift(deg)'].forEach(l => this.emit(l)); }
   c_status() {
     this.qaInfo(); this.jogInfo();
-    if (this.qaMode) this.emit(this.qaInputs());
+    this.emit(this.qaInputs());
     this.emit(`state=${this.state()} faults=${this.faultNames()}`);
     for (const a of CFG.AXES) this.emit(`  ${a.padEnd(6)} pos=${this.pos[a].toFixed(3)} ${a === 'reach' ? 'mm' : 'deg'} homed=${this.homed[a] ? 1 : 0} running=${this.running(a) ? 1 : 0}`);
     if (!this.timeKnown) this.emit("  time=UNSET (use 'time YYYY-MM-DDTHH:MM:SSZ')");
@@ -841,13 +850,48 @@ class MockDevice {
     if (a === 'canopy') this.hold.on = false; this.moveTo(a, this.pos[a] + d, this.jogOf(a), 'jog'); this.emit('OK');
   }
   rangeOkJog(a, u) { const c = CFG.A[a]; if (!this.homed[a] || !c.verified) return true; return u >= c.min && u <= c.max; }
-  c_recover(a, d) {
-    if (!this.faults) return this.emit('ERR NOT_FAULTED');
+  recoveryReject(a, d) {
+    if (!this.faults) return 'NOT_FAULTED';
     const dir = d > 0 ? 1 : d < 0 ? -1 : 0; let ok = false;
     if (dir && a === 'yaw' && !(this.faults & ~(FAULT_BITS['LIM_YAW+'] | FAULT_BITS['LIM_YAW-']))) { const p = this.faults & FAULT_BITS['LIM_YAW+'], n = this.faults & FAULT_BITS['LIM_YAW-']; ok = !(p && n) && (p ? dir < 0 : dir > 0); }
     if (dir && a === 'lift' && !(this.faults & ~(FAULT_BITS.LIM_FOLD_UP | FAULT_BITS.LIM_FOLD_DOWN))) { const up = this.faults & FAULT_BITS.LIM_FOLD_UP, dn = this.faults & FAULT_BITS.LIM_FOLD_DOWN; ok = !(up && dn) && (up ? dir === -FOLD_UP_DIR : dir === FOLD_UP_DIR); }
-    if (!ok) return this.emit('ERR RECOVERY_NOT_ALLOWED');
+    return ok ? '' : 'RECOVERY_NOT_ALLOWED';
+  }
+  recoveryOpen(a) {
+    const i = this.inputs();
+    return a === 'yaw' ? !!((this.faults & FAULT_BITS['LIM_YAW+']) ? !i.yawPosOk : !i.yawNegOk) :
+      a === 'lift' ? !!((this.faults & FAULT_BITS.LIM_FOLD_UP) ? !i.foldUpOk : !i.foldDownOk) : false;
+  }
+  c_recover(a, d) {
+    const reason = this.recoveryReject(a, d); if (reason) return this.emit('ERR ' + reason);
+    if (this.anyRunning() || this.recovervMask) return this.emit('ERR BUSY');
     this.moveTo(a, this.pos[a] + d, this.jogOf(a) / (a === 'yaw' ? 1 : 4), 'recover'); this.emit('OK');
+  }
+  expireRecovery(t) {
+    let expired = 0;
+    for (const a of CFG.AXES) {
+      const b = this.bit(a); if (!(this.recovervMask & b)) continue;
+      const timedOut = t - this.recovervLast[a] >= CFG.JOGV_EXPIRY_MS;
+      if (timedOut) expired |= b;
+      if (timedOut || !this.recoveryOpen(a) || this.recoveryReject(a, this.mv[a].dir)) {
+        this.recovervMask &= ~b; this.stopMove(a);
+      }
+    }
+    return expired;
+  }
+  c_recoverv(a, s) {
+    const b = this.bit(a);
+    if (Math.abs(s) < CFG.DEADZONE) { this.recovervMask &= ~b; this.stopMove(a); return; }
+    if (this.expireRecovery(now()) & b) return this.emit('ERR BUSY');
+    const reason = this.recoveryReject(a, s); if (reason) return this.emit('ERR ' + reason);
+    if (!this.recoveryOpen(a)) return this.emit('ERR RECOVERY_NOT_ALLOWED');
+    if (this.homingActive || CFG.AXES.some(other => this.running(other) && (other !== a || !(this.recovervMask & b)))) return this.emit('ERR BUSY');
+    const c = CFG.A[a], speed = this.jogOf(a) / (a === 'yaw' ? 1 : 4) * Math.abs(s);
+    const hz = Math.round(speed * c.spu), acc = a === 'yaw' ? yawJogProfile(this.jogV).acc : Math.trunc(c.acc * c.spu);
+    if (hz < 1) return this.emit('ERR OUT_OF_RANGE');
+    const lead = Math.ceil(hz * hz / (2 * acc)) + Math.ceil(hz * CFG.JOGV_WINDOW_S) + 1;
+    this.moveTo(a, this.pos[a] + Math.sign(s) * lead / c.spu, speed, 'recoverv');
+    this.recovervMask |= b; this.recovervLast[a] = now();
   }
   c_move(a, u) {
     if (this.faults) return this.emit('ERR FAULT_LATCHED'); if (this.homingActive) return this.emit('ERR BUSY'); if (!this.homed[a]) return this.emit('ERR NOT_HOMED');
@@ -964,7 +1008,7 @@ class MockDevice {
  *  앱 상태
  * ===================================================================== */
 const App = {
-  mockMode: new URLSearchParams(location.search).get('mock') === '1', mock: null,
+  mockMode: new URLSearchParams(location.search).get('mock') === '1', mock: null, individual: false,
   st: { conn: 'off', qa: null, jog: null, qaUnits: [], qaInputs: {}, devName: '', state: 'OFF', faults: [], pos: { yaw: 0, reach: 0, canopy: 0, lift: 0 }, homed: [0, 0, 0, 0], run: [0, 0, 0, 0], phase: 'IDLE', hold: { on: false, deg: 0 }, holdKnown: false, lastS: 0, timeSrc: '—', firstS: true, recoverNote: '',
     auto: { on: false, code: '', sec: 0, alt: NaN, yaw: NaN, reach: NaN, head: NaN }, site: null, table: null },   // auto: 상태줄 11번째 필드. site·table: 조회값(모르면 null)
   disp: { yaw: 0, reach: 600, canopy: 0, lift: 0 }, dirty: true, hbTimer: null, log: [], logDirty: false, toastT: 0, toastMsg: '', toastTimer: null, seq: 0,
@@ -974,25 +1018,26 @@ const App = {
   heading() { return CFG.CANOPY_YAW_SIGN * this.st.pos.yaw + this.st.pos.canopy; },
   send(line) {
     const [verb, axis] = line.trim().split(/\s+/);
-    if (this.isQa() && verb === 'home' && axis === 'reach' && !$('qaReachWired').checked) {
+    if (verb === 'home' && axis === 'reach' && !$('qaReachWired').checked) {
       this.toast('슬라이딩 원점스위치 미연결 — 뻗기 원점 시험 잠김', true); return false;
     }
     if (this.st.jog === null && axis === 'yaw' && verb === 'jogv' && Number(line.trim().split(/\s+/)[2]) !== 0) {
       this.toast('YAW 속도 확인 중 — YAW 이동 잠김', true); return false;
     }
-    const axisMotion = ['jog', 'jogv', 'recover', 'move', 'home', 'zero'].includes(verb);
+    const axisMotion = ['jog', 'jogv', 'recover', 'recoverv', 'move', 'home', 'zero'].includes(verb);
+    const recoveryStop = verb === 'recoverv' && Number(line.trim().split(/\s+/)[2]) === 0;
     const otherMotion = (verb === 'auto' && axis === 'on') || (verb === 'chold' && axis !== 'off');
-    if ((this.st.qa === null && (axisMotion || otherMotion)) ||
-        (this.isQa() && ((axisMotion && !this.axisEnabled(axis)) || otherMotion))) {
+    if (!recoveryStop && ((this.st.qa === null && (axisMotion || otherMotion)) ||
+        (this.isQa() && ((axisMotion && !this.axisEnabled(axis)) || otherMotion)))) {
       this.toast(this.st.qa === null ? '펌웨어 모드 확인 중 — 이동 잠김' : '유닛 QA — 선택한 축만 구동할 수 있고 자동 제어는 금지됩니다', true);
       return false;
     }
     const ok = link.send(line);
-    if (!ok && !/^(hb|jogv )/.test(line)) this.toast('연결되지 않아 보내지 못함: ' + line, true);
+    if (!ok && !/^(hb|jogv |recoverv )/.test(line)) this.toast('연결되지 않아 보내지 못함: ' + line, true);
     return ok;
   },
   addLog(dir, line) {
-    const periodic = dir === 'tx' ? /^(hb|jogv )/.test(line) : /^S /.test(line);
+    const periodic = dir === 'tx' ? /^(hb|jogv |recoverv )/.test(line) : /^S /.test(line);
     this.log.push({ t: Date.now(), dir, line, periodic });
     if (this.log.length > 600) this.log.splice(0, this.log.length - 400);
     this.logDirty = true;
@@ -1010,7 +1055,7 @@ const App = {
     if (jm) {
       const jog = { v: +jm[1], hz: +jm[2], a: +jm[3], stop: +jm[4], k: +jm[5] };
       if (!st.jog || st.jog.v !== jog.v) Holds.release();
-      st.jog = jog; this.dirty = true; this.addLog('rx', l); return;
+      st.jog = jog; Jog.confirm(jog.v); this.dirty = true; this.addLog('rx', l); return;
     }
     if (/^INFO qa in(?: \w+=[01]){8}$/.test(l)) {
       const values = Object.fromEntries(l.slice(11).trim().split(' ').map(v => v.split('=')));
@@ -1045,14 +1090,16 @@ const App = {
       if (st.firstS) { st.firstS = false; Object.assign(this.disp, st.pos); }
       if (st.conn !== 'on') st.conn = 'on';
       Chold.expire();
-      if (Holds.active && !this.canJog()) Holds.release();            // FAULT·HOMING이 되면 잡고 있던 조작을 놓는다
+      if (Holds.active && !(Holds.active.recovery ? Holds.active.canRun() : this.canJog())) Holds.release();
       if (st.state === 'READY' && prev !== 'READY') Chold.ensure();   // (a) READY로 들어올 때마다 1회
       this.dirty = true; this.addLog('rx', l);
       return;
     }
     this.addLog('rx', l);
+    if (l.startsWith('ERR ')) Jog.pending = null;
     if (Auto.reply(l) || Chold.reply(l)) { this.dirty = true; return; }
     if (l.startsWith('ERR ')) {
+      if (Holds.active?.recovery) Holds.release();
       const code = l.slice(4); const ko = ERR_KO[code];
       if (code === 'RECOVERY_NOT_ALLOWED') st.recoverNote = '멈춘 상태에서 걸렸거나 방향이 맞지 않습니다. 끝을 눈으로 확인하고 손으로 푼 뒤 해제(reset)하세요.';
       this.toast((ko ? ko + ' · ' : '') + l, true);
@@ -1201,9 +1248,17 @@ const dial = {
 /* ---------- ③ 접기 버튼과 마법사의 축별 홀드 버튼 ---------- */
 function bindHold(el) {
   let axis = el.dataset.axis;
-  const s = el.dataset.s;
-  const ctl = { ptr: null, el, tick() { App.send(`jogv ${axis} ${s}`); }, release() { el.classList.remove('held'); ctl.ptr = null; App.send(`jogv ${axis} 0`); } };
-  el.addEventListener('pointerdown', ev => { axis = el.dataset.axis; if (ev.button > 0 || el.disabled || !App.canJog() || !App.axisEnabled(axis) || Holds.active) return; ev.preventDefault(); ctl.ptr = ev.pointerId; capture(el, ev); el.classList.add('held'); Auto.touch(); Holds.engage(ctl); });
+  const s = el.dataset.s, recovery = el.dataset.recovery === 'true', verb = recovery ? 'recoverv' : 'jogv';
+  const ctl = { ptr: null, el, recovery,
+    canRun() {
+      return recovery ? App.st.conn === 'on' && App.axisEnabled(axis) && App.st.state === 'FAULT' &&
+        App.st.faults.length === 1 && App.st.faults[0] === el.dataset.fault && App.st.qaInputs[el.dataset.sensor] === '1' :
+        App.canJog() && App.axisEnabled(axis);
+    },
+    tick() { if (!this.canRun()) return Holds.release(); App.send(`${verb} ${axis} ${s}`); },
+    release() { el.classList.remove('held'); ctl.ptr = null; App.send(`${verb} ${axis} 0`); }
+  };
+  el.addEventListener('pointerdown', ev => { axis = el.dataset.axis; if (ev.button > 0 || el.disabled || !ctl.canRun() || Holds.active) return; ev.preventDefault(); ctl.ptr = ev.pointerId; capture(el, ev); el.classList.add('held'); Auto.touch(); Holds.engage(ctl); });
   el.addEventListener('pointermove', ev => { if (ev.pointerId !== ctl.ptr) return; const r = el.getBoundingClientRect(); if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) Holds.release(); });
   ['pointerup', 'pointercancel'].forEach(t => el.addEventListener(t, ev => { if (ev.pointerId === ctl.ptr) Holds.release(); }));
 }
@@ -1397,10 +1452,10 @@ const Qa = {
     for (const [id, sign] of [['qaMinus', '−'], ['qaPlus', '+']]) {
       $(id).dataset.axis = a; $(id).textContent = a.toUpperCase() + ' ' + sign;
     }
-    $('qaAxis').disabled = locked;
+    $('qaAxis').disabled = st.conn !== 'on' || running || !!Holds.active || st.state === 'HOMING';
     Jog.update();
     $('qaHome').textContent = a === 'lift' ? '접기 물리 기준 확인 후 zero' : a.toUpperCase() + ' 원점 찾기 시작';
-    $('qaHome').disabled = !qa || !App.canJog() || !App.axisEnabled(a) || running || (a === 'reach' && !$('qaReachWired').checked);
+    $('qaHome').disabled = !App.canJog() || !App.axisEnabled(a) || running || !!Holds.active || (a === 'reach' && !$('qaReachWired').checked);
     $('qaLink').dataset.link = st.conn;
     $('qaLink').textContent = st.conn === 'on' ? (now() - st.lastS > 1500 ? 'BLE 신호 없음' : 'BLE 연결 · 상태 수신 중') : 'BLE 연결 안 됨';
     $('qaFaultInputs').hidden = !qa;
@@ -1415,6 +1470,15 @@ const Qa = {
 /* ---------- YAW 수동 속도 (QA 화면과 일반 세부 시트가 같은 컨트롤을 공유) ---------- */
 const Jog = {
   ids: ['qaJog', 'shJog'],
+  pending: null,
+  confirm(value) {
+    const p = this.pending;
+    // Firmware stores float32 and prints six decimal places (APP_PROTOCOL.md).
+    if (!p || Math.abs(p.value - value) > 0.000001) return;
+    const inp = $(p.host).querySelector('.jogIn');
+    if ((inp.dataset.revision || '0') === p.revision) inp.dataset.edited = '';
+    this.pending = null;
+  },
   build() {
     for (const id of this.ids) {
       const host = $(id);
@@ -1422,10 +1486,21 @@ const Jog = {
         '<button class="btn btn-sm jogApply" type="button">적용</button>' +
         '<p class="jogInfo"></p><p class="jogPv"></p>' +
         '<p class="jogScope">YAW 조그·원점·복구(재탐색 1/4), 자동 0.5°/s. 부하 안전성·실측 정지거리는 검증하지 않았습니다.</p>';
-      const apply = () => { const v = this.value(host); if (v !== null) App.send('jogspeed yaw ' + v); };
+      const apply = () => {
+        const v = this.value(host);
+        if (v === null) return App.toast('속도 범위는 0.1 ~ 12°/s입니다', true);
+        if (this.pending || host.querySelector('.jogApply').disabled) return;
+        const inp = host.querySelector('.jogIn');
+        this.pending = { host: id, revision: inp.dataset.revision || '0', value: v };
+        if (!App.send('jogspeed yaw ' + v)) this.pending = null;
+        this.update(false);
+      };
       host.querySelector('.jogApply').addEventListener('click', apply);
       host.querySelector('.jogIn').addEventListener('keydown', e => { if (e.key === 'Enter') apply(); });
-      host.querySelector('.jogIn').addEventListener('input', () => { App.dirty = true; this.update(false); });
+      host.querySelector('.jogIn').addEventListener('input', e => {
+        e.target.dataset.revision = String((Number(e.target.dataset.revision) || 0) + 1);
+        e.target.dataset.edited = '1'; App.dirty = true; this.update(false);
+      });
     }
   },
   value(host) { const raw = host.querySelector('.jogIn').value.trim(), v = Number(raw); return raw !== '' && v >= YAW_JOG.MIN && v <= YAW_JOG.MAX ? v : null; },
@@ -1433,12 +1508,21 @@ const Jog = {
     const st = App.st, idle = st.conn === 'on' && !st.run.some(Boolean) && st.state !== 'HOMING' && !Holds.active;
     for (const id of this.ids) {
       const host = $(id), inp = host.querySelector('.jogIn'), j = st.jog;
-      if (!j) inp.dataset.synced = ''; else if (sync && inp.dataset.synced !== String(j.v) && document.activeElement !== inp) { inp.value = j.v; inp.dataset.synced = String(j.v); }
+      if (!j) inp.dataset.synced = '';
+      else {
+        if (sync && inp.dataset.edited !== '1' && inp.dataset.synced !== String(j.v) && document.activeElement !== inp) { inp.value = j.v; inp.dataset.synced = String(j.v); }
+      }
       const v = this.value(host);
-      host.querySelector('.jogApply').disabled = !idle || v === null;
+      const blocked = st.conn !== 'on' ? 'disconnected' : !idle ? 'busy' : this.pending ? 'pending' : v === null ? 'range' : '';
+      const button = host.querySelector('.jogApply');
+      button.disabled = !!blocked; button.dataset.blocked = blocked;
+      button.textContent = blocked === 'pending' ? '응답 대기' : '적용';
+      button.setAttribute('aria-busy', String(blocked === 'pending'));
+      button.title = blocked === 'busy' ? '버튼에서 손을 떼고 모든 축이 정지한 뒤 적용하세요' : blocked === 'pending' ? '속도 적용 응답을 기다리는 중입니다' : blocked === 'range' ? '0.1 ~ 12°/s 범위로 입력하세요' : blocked === 'disconnected' ? '기기를 먼저 연결하세요' : '입력한 수동 속도 적용';
       inp.disabled = st.conn !== 'on';
       host.querySelector('.jogInfo').textContent = j ? `확정 ${j.v}°/s · ${j.hz} step/s · 가속 ${j.a.toFixed(1)}°/s² · 이론 정지거리 ${j.stop.toFixed(2)}°` : '속도 확인 중 — YAW 이동 잠김';
-      if (v === null) host.querySelector('.jogPv').textContent = '범위 0.1 ~ 12°/s';
+      if (!idle) host.querySelector('.jogPv').textContent = button.title;
+      else if (v === null) host.querySelector('.jogPv').textContent = '범위 0.1 ~ 12°/s';
       else if (j && v === j.v) host.querySelector('.jogPv').textContent = '';
       else { const p = yawJogProfile(v); host.querySelector('.jogPv').textContent = `미리보기(계산값, 펌웨어 응답이 최종): ${p.hz} step/s · 가속 ${p.a.toFixed(1)}°/s² · 정지거리 ${p.stop.toFixed(2)}°`; }
     }
@@ -1450,8 +1534,14 @@ const UI = {
     const st = App.st, on = st.conn === 'on', jog = App.canJog();
     const qa = App.isQa();
     $('app').classList.toggle('unit-qa', qa); $('qaBadge').hidden = !qa;
-    $('unitQa').hidden = !qa;
-    $('mapTitle').textContent = qa ? '유닛 QA · 선택한 축만 시험' : '① 위치 패드 · 요 + 뻗기';
+    const individual = st.qa === 'off' && App.individual;
+    $('app').classList.toggle('axis-view', individual);
+    $('unitQa').hidden = !qa && !individual;
+    $('manualView').disabled = !on || st.qa !== 'off';
+    $('manualView').setAttribute('aria-pressed', String(individual));
+    $('manualView').textContent = individual ? '패드 조작' : '개별 조작';
+    $('unitNote').textContent = qa ? '선택한 유닛만 구동 · 해당 리밋과 비상정지는 항상 감시 · 자동 제어 금지' : '축을 선택하고 ±를 누르는 동안 이동 · 손을 떼면 정지 · 모든 리밋과 비상정지 감시';
+    $('mapTitle').textContent = qa ? '유닛 QA · 선택한 축만 시험' : individual ? '수동 · 축별 개별 조작' : '① 위치 패드 · 요 + 뻗기';
     Qa.update();
     const pill = $('statePill'); pill.dataset.s = on ? st.state : 'OFF'; pill.textContent = STATE_KO[on ? st.state : 'OFF'] || st.state;
     const conn = $('connBtn'), stale = on && now() - st.lastS > 1500;
@@ -1470,10 +1560,10 @@ const UI = {
     }
     $('mapSvg').classList.toggle('on', jog && !qa); $('dialSvg').classList.toggle('on', jog && !qa);
     $('mapCard').classList.toggle('off', on && !jog); $('dialCard').classList.toggle('off', on && !jog); $('liftCard').classList.toggle('off', on && !jog);
-    document.querySelectorAll('.hold').forEach(b => { b.disabled = !jog || !App.axisEnabled(b.dataset.axis) || (b.dataset.axis === 'yaw' && st.jog === null); });
+    document.querySelectorAll('.hold:not([data-recovery])').forEach(b => { b.disabled = !jog || !App.axisEnabled(b.dataset.axis) || (b.dataset.axis === 'yaw' && st.jog === null); });
     const badge = $('mapBadge'); const unh = on && (!st.homed[0] || !st.homed[1]);
     badge.classList.toggle('show', on && (unh || st.state === 'HOMING')); badge.textContent = st.state === 'HOMING' ? '원점 잡는 중 · ' + st.phase : '원점 전 · 위치 추정';
-    $('liftVal').textContent = on ? f1(st.pos.lift) + '°' : '—';
+    $('liftVal').textContent = on ? f1(st.pos.lift) + ' mm' : '—';
     $('connectOv').classList.toggle('show', !on);
     $('fault').classList.toggle('show', on && st.state === 'FAULT');
     if (on && st.state === 'FAULT') Panels.fault();
@@ -1499,20 +1589,26 @@ function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.
 const Panels = {
   faultKey: '', pane: 'wiz',
   fault() {
-    const st = App.st, key = st.faults.join(',') + '|' + st.recoverNote; if (this.faultKey === key) return; this.faultKey = key;
+    const st = App.st, key = st.faults.join(',') + '|' + st.recoverNote + '|' + JSON.stringify(st.qaInputs) + '|' + st.qa; if (this.faultKey === key) return; this.faultKey = key;
     const list = $('faultList'); list.innerHTML = '';
     for (const f of st.faults) { const li = el('li'); li.append(el('code', '', f), el('span', '', FAULT_KO[f] || '알 수 없는 고장')); list.appendChild(li); }
-    const row = $('recoverRow'); row.innerHTML = ''; let note = '';
+    const row = $('recoverRow');
+    if (Holds.active?.recovery && row.contains(Holds.active.el)) Holds.release();
+    row.innerHTML = ''; let note = '';
     const only = ok => st.faults.every(f => ok.includes(f));
-    const btn = (label, cmd) => { const b = el('button', 'btn', label); b.type = 'button'; b.addEventListener('click', () => App.send(cmd)); row.appendChild(b); };
+    const btn = (label, axis, sign, input, fault) => {
+      const b = el('button', 'btn hold', label); b.type = 'button'; b.id = 'recover-' + axis;
+      Object.assign(b.dataset, { axis, s: String(sign), recovery: 'true', sensor: input, fault });
+      b.disabled = st.qaInputs[input] !== '1'; bindHold(b); row.appendChild(b);
+    };
     const yp = st.faults.includes('LIM_YAW+'), yn = st.faults.includes('LIM_YAW-'), fu = st.faults.includes('LIM_FOLD_UP'), fd = st.faults.includes('LIM_FOLD_DOWN');
     if (App.axisEnabled('yaw') && (yp || yn) && only(['LIM_YAW+', 'LIM_YAW-'])) {
       if (yp && yn) note = '요 리밋 두 개가 동시에 열렸습니다 — 배선 고장. 복구 조그가 없습니다.';
-      else if (yp) { btn('◀ 요 −1° 빼내기', 'recover yaw -1'); note = '+ 리밋에서 − 방향으로 1°씩, 조그 속도의 1/4로 움직입니다. 풀릴 때까지 반복하세요.'; }
-      else { btn('요 +1° 빼내기 ▶', 'recover yaw 1'); note = '− 리밋에서 + 방향으로 1°씩, 조그 속도의 1/4로 움직입니다. 풀릴 때까지 반복하세요.'; }
+      else if (yp) { btn('◀ 요 − 방향 · 꾹 누르기', 'yaw', -1, 'yp', 'LIM_YAW+'); note = '+ 리밋에서 벗어나는 방향으로만 이동합니다. 손을 떼거나 스위치가 풀리면 정지 요청합니다.'; }
+      else { btn('요 + 방향 · 꾹 누르기 ▶', 'yaw', 1, 'yn', 'LIM_YAW-'); note = '− 리밋에서 벗어나는 방향으로만 이동합니다. 손을 떼거나 스위치가 풀리면 정지 요청합니다.'; }
     } else if (App.axisEnabled('lift') && (fu || fd) && only(['LIM_FOLD_UP', 'LIM_FOLD_DOWN'])) {
       if (fu && fd) note = '접기 리밋 두 개가 동시에 열렸습니다 — 배선 고장. 복구 조그가 없습니다.';
-      else { const d = fu ? -FOLD_UP_DIR : FOLD_UP_DIR; btn(fu ? '위쪽 리밋에서 1 mm 빼내기' : '아래쪽 리밋에서 1 mm 빼내기', 'recover lift ' + d); note = '걸린 리밋의 반대 방향으로만 1 mm씩 움직입니다. 풀릴 때까지 반복하세요.'; }
+      else { const d = fu ? -FOLD_UP_DIR : FOLD_UP_DIR; btn(fu ? '위쪽 리밋에서 빼내기 · 꾹 누르기' : '아래쪽 리밋에서 빼내기 · 꾹 누르기', 'lift', d, fu ? 'fu' : 'fd', fu ? 'LIM_FOLD_UP' : 'LIM_FOLD_DOWN'); note = '걸린 리밋의 반대 방향으로만 이동합니다. 손을 떼거나 스위치가 풀리면 정지 요청합니다.'; }
     } else note = st.faults.includes('CONFIG') ? '설정 오류는 reset으로 풀리지 않습니다.' : '리밋 고장이 아니라 복구 조그가 없습니다. 원인을 확인한 뒤 해제(reset)하세요.';
     $('recoverNote').textContent = st.recoverNote || note;
     $('resetBtn').disabled = st.faults.includes('CONFIG');
@@ -1541,7 +1637,7 @@ const Panels = {
     $('wCanopy').textContent = on ? f1(st.pos.canopy) + '°' + (st.homed[2] ? ' · 기준 있음' : '') : '—';
     $('wLift').textContent = on ? f1(st.pos.lift) + ' mm' + (st.homed[3] ? ' · 기준 있음' : '') : '—';
     $('timeBtn').disabled = !on; $('homeBtn').disabled = !App.axisEnabled('yaw') || busy || running;
-    $('homeReach').disabled = !App.axisEnabled('reach') || busy || running; $('homeCanopy').disabled = !App.axisEnabled('canopy') || busy || running; $('zeroLift').disabled = !App.axisEnabled('lift') || busy || running;
+    $('homeReach').disabled = !App.axisEnabled('reach') || busy || running || !$('qaReachWired').checked; $('homeCanopy').disabled = !App.axisEnabled('canopy') || busy || running; $('zeroLift').disabled = !App.axisEnabled('lift') || busy || running;
     const step = (id, done, cur) => { const e = $(id); e.classList.toggle('done', !!done); e.classList.toggle('cur', !!cur); };
     const h = st.homed; step('st-time', tDone, on && !tDone); step('st-yaw', on && h[0], tDone && !h[0]); step('st-reach', on && h[1], h[0] && !h[1]); step('st-canopy', on && h[2], h[1] && !h[2]); step('st-lift', on && h[3], h[2] && !h[3]);
     CFG.AXES.forEach((a, i) => { $('mv-cur-' + a).textContent = on ? f1(st.pos[a]) + ' ' + CFG.A[a].unit : '—'; const ok = on && App.axisEnabled(a) && st.state === 'READY' && CFG.A[a].verified && h[i]; $('mv-in-' + a).disabled = !ok; $('mv-btn-' + a).disabled = !ok; });
@@ -1565,7 +1661,7 @@ const Panels = {
     document.querySelectorAll('.pane').forEach(p => p.classList.toggle('show', p.id === 'pane-' + name));
     App.logDirty = true; this.sheet();
   },
-  open(on) { $('sheet').classList.toggle('show', on); if (on) { this.sheet(); App.logDirty = true; } else Holds.release(); },
+  open(on) { Holds.release(); $('sheet').classList.toggle('show', on); if (on) { this.sheet(); App.logDirty = true; } },
 };
 
 /* =====================================================================
@@ -1595,6 +1691,7 @@ link.onTx = l => App.addLog('tx', l);
 link.onState = s => {
   const st = App.st;
   if (s === 'off') {
+    Jog.pending = null;
     if (st.conn === 'on') App.toast('연결이 끊겼습니다'); st.conn = 'off'; st.state = 'OFF'; st.hold = { on: false, deg: 0 }; st.holdKnown = false; Chold.clear(); Holds.release(); stopHb();
     st.auto = { ...st.auto, on: false }; st.site = null; st.table = null; Auto.sent.length = 0; MapR.drawTable();   // 기기의 자동은 그대로 돈다. 앱은 표시만 지운다.
     st.qa = null; st.jog = null; st.qaUnits = []; st.qaInputs = {};
@@ -1624,9 +1721,13 @@ function init() {
   document.addEventListener('keydown', e => { if (e.target.closest('input,select,textarea') && e.key !== 'Escape') return; if (e.key === ' ' || e.key === 'Escape') { e.preventDefault(); doStop(); } });
   document.addEventListener('visibilitychange', () => { if (document.hidden) Holds.release(); });
   window.addEventListener('blur', () => Holds.release());
-  $('app').addEventListener('contextmenu', e => e.preventDefault());
+  const editable = target => target instanceof Element && !!target.closest('input,textarea,select');
+  for (const type of ['contextmenu', 'selectstart', 'dragstart']) {
+    $('app').addEventListener(type, e => { if (!editable(e.target)) e.preventDefault(); });
+  }
   $('rotateHintClose').addEventListener('click', () => document.body.classList.remove('hint'));
   $('gearBtn').addEventListener('click', () => Panels.open(true)); $('sheetClose').addEventListener('click', () => Panels.open(false));
+  $('manualView').addEventListener('click', () => { Holds.release(); App.individual = !App.individual; App.dirty = true; UI.update(); });
   document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => Panels.selectTab(t.dataset.pane)));
   $('disconnectBtn').addEventListener('click', () => link.close());
   $('connBtn').addEventListener('click', () => { if (st.conn === 'on') Panels.open(true); else connect(); });
