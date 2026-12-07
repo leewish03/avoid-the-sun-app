@@ -86,6 +86,7 @@ header{grid-column:1/-1;grid-row:1;display:flex;align-items:center;gap:var(--s-2
 .gear:hover{background:var(--c-panel);color:var(--c-text)}
 .gear.todo::after{content:'';position:absolute;right:-.25em;top:-.25em;width:.6em;height:.6em;border-radius:50%;background:var(--c-amber);border:2px solid var(--c-bg)}
 /* 자동 스위치: READY일 때만 켤 수 있다. 켜짐·꺼짐은 상태줄 auto 필드를 따르고, 색과 손잡이 위치로 보여 준다(글자는 그대로). */
+.autoSw[hidden]{display:none}
 .autoSw{display:inline-flex;align-items:center;gap:.5em;flex:none;border-radius:var(--r-pill);padding:.2em .7em .2em .25em;font-size:var(--t-md);font-weight:700;white-space:nowrap;
   color:var(--c-text);background:var(--c-panel);border:1px solid var(--c-line);transition:background var(--dur),color var(--dur),border-color var(--dur),opacity var(--dur)}
 .autoSw i{position:relative;flex:none;width:2.5em;height:1.5em;border-radius:var(--r-pill);background:var(--c-line-2);transition:background var(--dur)}
@@ -156,12 +157,6 @@ header{grid-column:1/-1;grid-row:1;display:flex;align-items:center;gap:var(--s-2
 .dbgAxis b{font-weight:600;white-space:nowrap;text-align:right}
 .dbgAxis em{font-style:normal;font-size:var(--t-xs);text-align:center;border-radius:var(--r-pill);padding:.05em .3em;color:var(--c-mute);background:var(--c-panel-2)}
 .dbgAxis em[data-st=run]{color:var(--c-bg);background:var(--c-sky-2)}
-.dbgHome{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.3rem}
-.dbgHomeBtn{padding:.35em .3em;font-size:var(--t-xs);gap:.3em;min-width:0}
-.dbgHomeBtn span{overflow:hidden;text-overflow:ellipsis}
-.dbgHomeBtn i{flex:none;width:.55em;height:.55em;border-radius:50%;background:var(--c-line-2)}
-.dbgHomeBtn[data-st=done] i{background:var(--c-ok)}
-.dbgHomeBtn[data-st=busy] i{background:var(--c-sky-2);animation:blink .8s infinite}
 .dbgSensors{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.3rem}
 .dbgChip{display:flex;align-items:baseline;justify-content:center;gap:.25rem;padding:.2rem .2rem;border-radius:var(--r-sm);border:1px solid var(--c-line);background:var(--c-bg-2);text-align:center;min-width:0}
 .dbgChip b{font-size:var(--t-xs);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
@@ -219,6 +214,10 @@ header{grid-column:1/-1;grid-row:1;display:flex;align-items:center;gap:var(--s-2
 .stickRead{display:flex;gap:var(--s-3);font-size:var(--t-sm);color:var(--c-mute)}
 .stickRead b{color:var(--c-text);font-weight:700}
 .stickRead b.unh{color:var(--c-mute);font-weight:500}
+.stickSpeed{display:grid;grid-template-columns:1fr 1fr;gap:.2rem var(--s-2);width:100%;font-size:var(--t-xs);color:var(--c-mute)}
+.stickSpeed label{display:grid;grid-template-columns:1fr auto;align-items:center;gap:.1rem .3rem}
+.stickSpeed input{grid-column:1/-1;width:100%;margin:0;accent-color:var(--c-sky)}
+.stickSpeed b{color:var(--c-text);font-weight:600}
 .stickMode{font-size:var(--t-sm);color:var(--c-mute);text-align:center}
 .stickMode b{display:inline-block;border-radius:var(--r-pill);padding:.1em .6em;font-weight:600}
 .stickMode[data-m=hold] b{color:var(--c-amber);background:var(--a-amber-15)}
@@ -330,7 +329,7 @@ header{grid-column:1/-1;grid-row:1;display:flex;align-items:center;gap:var(--s-2
 @keyframes blink{50%{opacity:.25}}
 /* 세로 화면: 돌리지 않고 위에서 아래로 쌓는다. 헤더 → 안내 → 지도(또는 개별 조작) → 두 스틱 → 정지 */
 @media (orientation:portrait){
-  #app{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) 15rem 3.5rem;
+  #app{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) 18.5rem 3.5rem;
     padding-top:max(var(--s-2),env(safe-area-inset-top));padding-bottom:max(var(--s-3),env(safe-area-inset-bottom))}
   header{flex-wrap:wrap;row-gap:var(--s-2)}
   .chips{order:9;flex-basis:100%;margin-left:0}
@@ -407,7 +406,6 @@ header{grid-column:1/-1;grid-row:1;display:flex;align-items:center;gap:var(--s-2
     <div class="dbg" id="dbg" aria-label="디버깅">
       <div class="dbgTop"><span class="dbgPill" id="dbgLink" data-st="off">BLE 연결 안 됨</span><span class="dbgPill" id="dbgState" data-st="off">—</span></div>
       <div class="dbgAxes" id="dbgAxes"><div class="dbgHead"><span>축</span><span>스틱 명령 (−1 ~ +1)</span><span></span><span>위치</span><span></span></div></div>
-      <div class="dbgHome" id="dbgHome"></div>
       <div class="dbgSensors" id="dbgSensors"></div>
       <div class="dbgLog num" id="dbgLog"></div>
     </div>
@@ -424,6 +422,7 @@ header{grid-column:1/-1;grid-row:1;display:flex;align-items:center;gap:var(--s-2
       <span class="sl t">멀리</span><span class="sl b">가까이</span><span class="sl l">기둥 −</span><span class="sl r">기둥 +</span><i class="knob"></i>
     </div></div>
     <div class="stickRead num"><span>기둥 <b id="stLyaw">—</b></span><span>슬라이딩 <b id="stLreach">—</b></span></div>
+    <div class="stickSpeed"><label>기둥 속도 <input type="range" min="10" max="100" step="10" value="100" data-scale="yaw" aria-label="기둥 회전 최대 속도 %"><b class="num">100%</b></label><label>슬라이딩 속도 <input type="range" min="10" max="100" step="10" value="100" data-scale="reach" aria-label="슬라이딩 최대 속도 %"><b class="num">100%</b></label></div>
   </section>
   <section class="card stick" id="stickR" aria-label="오른쪽 조이스틱: 좌우는 캐노피 회전, 위아래는 접기">
     <span class="title">캐노피 회전 · 접기</span>
@@ -431,6 +430,7 @@ header{grid-column:1/-1;grid-row:1;display:flex;align-items:center;gap:var(--s-2
       <span class="sl t">펴기</span><span class="sl b">접기</span><span class="sl l">캐노피 ⟲</span><span class="sl r">캐노피 ⟳</span><i class="knob"></i>
     </div></div>
     <div class="stickRead num"><span>캐노피 <b id="stRcanopy">—</b></span><span>접기 <b id="stRlift">—</b></span></div>
+    <div class="stickSpeed"><label>캐노피 속도 <input type="range" min="10" max="100" step="10" value="100" data-scale="canopy" aria-label="캐노피 최대 속도 %"><b class="num">100%</b></label><label>접기 속도 <input type="range" min="10" max="100" step="10" value="100" data-scale="lift" aria-label="접기 최대 속도 %"><b class="num">100%</b></label></div>
     <div class="stickMode" id="stickMode" data-m="lock"><b>연결 안 됨</b></div>
   </section>
 
@@ -484,8 +484,8 @@ header{grid-column:1/-1;grid-row:1;display:flex;align-items:center;gap:var(--s-2
           <div class="row"><button class="btn" id="homeBtn" type="button">원점 잡기 시작</button></div></div>
         <div class="step" id="st-reach"><h3><i>3</i>슬라이딩 원점</h3><p>기둥 쪽으로 오다가 원점 스위치(IO17)에서 멈추고, 그 자리를 600 mm로 기록합니다. 개별 조작 화면에서 스위치 연결을 확인해야 열립니다.</p><div class="v" id="wReach">—</div>
           <div class="row"><button class="btn" id="homeReach" type="button">원점 잡기 시작</button></div></div>
-        <div class="step" id="st-canopy"><h3><i>4</i>캐노피 원점</h3><p>캐노피가 ⟲ 방향으로 돌다가 홀 센서(IO35)에서 멈추고, 그 자리를 0°로 기록합니다. 최대 한 바퀴(370°) 돕니다.</p><div class="v" id="wCanopy">—</div>
-          <div class="row"><button class="btn" id="homeCanopy" type="button">원점 잡기 시작</button></div></div>
+        <div class="step" id="st-canopy"><h3><i>4</i>캐노피 원점</h3><p>자동으로 찾지 않습니다. 오른쪽 스틱으로 캐노피를 천천히 돌리다가 홀 센서(IO35)가 감지(파랑)되면 버튼을 눌러 그 자리를 0°로 기록합니다. 원점 전에는 켠 자리에서 ±180°까지만 돕니다.</p><div class="v" id="wCanopy">—</div>
+          <div class="row"><button class="btn" id="homeCanopy" type="button">여기가 0° (홀 감지 중일 때)</button></div></div>
         <div class="step" id="st-lift"><h3><i>5</i>접기 기준</h3><p>접기에는 원점 센서가 없습니다. 기준 자세로 맞춘 뒤 현재 위치를 0 mm로 기록합니다. 범위가 검증되지 않아 리밋 스위치만 보호합니다.</p><div class="v" id="wLift">—</div>
           <div class="row"><button class="btn hold" data-axis="lift" data-s="-1" type="button">▼ 접기</button><button class="btn hold" data-axis="lift" data-s="1" type="button">▲ 펴기</button><button class="btn btn-primary" id="zeroLift" type="button">현재 위치를 0 mm로 기록</button></div></div>
       </div>
@@ -552,10 +552,10 @@ const CFG = {
   A: {
     yaw:    { label: '기둥 회전',     unit: '°',  min: -89,  max: 46,   vmax: 0.5, jog: 0.5, acc: 0.1, home: -95, spu: 1600 * 4.8 / 360, verified: true,  hasHome: true, hseek: 160, hback: 3 },
     reach:  { label: '슬라이딩',   unit: 'mm', min: 600,  max: 1840, vmax: 20, jog: 10, acc: 20, home: 600, spu: 1600 / 64,  verified: true,  hasHome: true, hseek: 1300, hback: 10 },
-    canopy: { label: '캐노피', unit: '°',  min: -180, max: 180,  vmax: 1,  jog: 1, acc: 2, home: 0,   spu: 1600 * 2.8125 / 360, verified: true,  hasHome: true, hseek: 370, hback: 3 },
-    lift:   { label: '접기',   unit: 'mm', min: 0,    max: 0,    vmax: 3,  jog: 3, acc: 2, home: 0,   spu: 1600 / 1.5, verified: false, hasHome: false },
+    canopy: { label: '캐노피', unit: '°',  min: -180, max: 180,  vmax: 10, jog: 10, acc: 20, home: 0,   spu: 1600 * 2.8125 / 360, verified: true,  hasHome: true, manualHome: true },
+    lift:   { label: '접기',   unit: 'mm', min: 0,    max: 0,    vmax: 6,  jog: 6, acc: 12, home: 0,   spu: 1600 / 1.5, verified: false, hasHome: false },
   },
-  LIFT_JOGV_SCALE: 0.25, JOGV_WINDOW_S: 0.5, JOGV_EXPIRY_MS: 300, DEADZONE: 0.1, LINK_SILENCE_MS: 1000, LINE_MAX: 95,
+  JOGV_WINDOW_S: 0.5, JOGV_EXPIRY_MS: 300, DEADZONE: 0.1, LINK_SILENCE_MS: 1000, LINE_MAX: 95,
   CANOPY_YAW_SIGN: 1, STATUS_MS: 100, TICK_MS: 100, HB_MS: 200, CHUNK: 20,
   // 자동 모드 (config.h, APP_PROTOCOL.md 7장). 계산은 기기가 하므로 계산 상수는 mock 기기만 쓰고, 입력 범위(AZ, DIST, BEAR)는 세부 시트도 쓴다.
   AUTO: { H: 2245.4, Z_LO: 850, Z_HI: 1350, MIN_ALT: 30, PERIOD_MS: 120000, TH_YAW: 0.5, TH_REACH: 20, TH_HEAD: 1, YAW_SIGN: 1, AZ: [0, 360], DIST: [0, 3000], BEAR: 180 },
@@ -574,13 +574,13 @@ const AUTO_OFF_KO = { stop: '정지', fault: '고장', 'move refused': '이동�
 const ERR_KO = {
   FAULT_LATCHED: '고장이 걸려 있어 거부됨', BUSY: '다른 동작이 진행 중', NOT_HOMED: '원점이 없어 거부됨', OUT_OF_RANGE: '범위 끝 (더 갈 수 없음)',
   AUTO_LOCKED: '자동 모드 잠김', NO_HOME_SENSOR_USE_ZERO: '이 축은 home 대신 zero', HAS_HOME_SENSOR_USE_HOME: '이 축은 zero 대신 home',
-  NOT_FAULTED: '고장 상태가 아님', RECOVERY_NOT_ALLOWED: '그 방향으로는 복구 불가', 'line too long': '줄이 너무 깁니다 (95바이트)',
+  NOT_FAULTED: '고장 상태가 아님', RECOVERY_NOT_ALLOWED: '그 방향으로는 복구 불가', NOT_AT_HOME_SENSOR: '홀 센서가 감지(파랑)될 때만 캐노피 원점을 잡을 수 있습니다', 'line too long': '줄이 너무 깁니다 (95바이트)',
   TIME_UNSET: AUTO_KO.NOTIME, 'site az must be 0..360': '설치 방위는 0~360°', 'table out of range': '테이블 값이 범위 밖',
 };
 const JOGV_ONLY_ERR = ['OUT_OF_RANGE', 'speed must be -1..1', 'unknown axis (yaw|reach|canopy|lift)'];   // chold의 응답일 수 없는 ERR
 // 개별 조작 방향 버튼 이름: [−, +]. 슬라이딩 +는 기둥에서 멀어짐(소유자 확인), 접기 +는 기존 ▲ 펴기 버튼과 같다.
 const DIR_KO = { yaw: ['◀ − 방향', '+ 방향 ▶'], reach: ['◀ 가까이', '멀리 ▶'], canopy: ['⟲ − 방향', '+ 방향 ⟳'], lift: ['▼ 접기', '▲ 펴기'] };
-const STATE_KO = { OFF: '연결 안 됨', UNHOMED: '원점 필요', HOMING: '원점 잡는 중', READY: '정상 READY', FAULT: '고장 FAULT' };
+const STATE_KO = { OFF: '연결 안 됨', UNHOMED: '조작 가능', HOMING: '원점 잡는 중', READY: '정상 READY', FAULT: '고장 FAULT' };
 
 /* ---------- 유틸 ---------- */
 const $ = id => document.getElementById(id);
@@ -755,6 +755,7 @@ class MockDevice {
   }
   phys(a) { return this.pos[a] + (this.off[a] || 0); }
   // 원점 센서(main.cpp homeSensorActive): 요 홀 −95° 이하, 뻗기 리밋 600 mm 이하, 캐노피 홀 0° 부근(한 바퀴마다)
+  limitOn(a) { return this.qaMode && this.unitOn(a); }
   homeSensor(a) { const key = { yaw: 'yh', reach: 'rh', canopy: 'ch' }[a]; if (key in this.sensorLevels) return this.sensorLevels[key] === (a === 'reach' ? 1 : 0); const p = this.phys(a); if (a === 'yaw') return p <= -95; if (a === 'reach') return p <= 600; const d = ((p % 360) + 360) % 360; return d <= 0.5 || d >= 359.5; }
   inputs() { const y = this.phys('yaw'), l = this.phys('lift'); return { estopOk: !this.forced.estop, yawPosOk: !(this.forced.yawPos || y > 50), yawNegOk: !(this.forced.yawNeg || y < -100), foldUpOk: !(this.forced.foldUp || FOLD_UP_DIR * l > 100), foldDownOk: !(this.forced.foldDown || FOLD_UP_DIR * l < -10) }; }
   running(a) { return this.mv[a].target !== null; }
@@ -769,11 +770,13 @@ class MockDevice {
   stopMove(a) { this.mv[a].target = null; }
   forceStopAll() { for (const a of CFG.AXES) this.stopMove(a); this.jogvMask = 0; this.recovervMask = 0; }
   stopAll() { this.homing.phase = 'IDLE'; this.homingActive = false; this.forceStopAll(); this.hold.on = false; }
-  dropTrust() { for (const a of CFG.AXES) this.homed[a] = false; this.homingActive = false; this.homing.phase = 'IDLE'; }
+  // config.h/controller.cpp: 리밋 고장은 그때 움직이던 축(원점 잡던 축 포함)만, 비상정지는 모든 축의 원점을 지운다.
+  dropTrust(axes = CFG.AXES) { for (const a of axes) this.homed[a] = false; this.homingActive = false; this.homing.phase = 'IDLE'; }
   latch(bits) {
     const fresh = bits & ~this.faults; if (!fresh) return;
 
-    this.faults |= bits; this.dropTrust(); this.forceStopAll(); this.hold.on = false; this.autoDrop('fault'); this.emit('FAULT ' + this.faultNames());
+    const moving = CFG.AXES.filter(a => this.running(a) || (this.homingActive && this.homing.axis === a));
+    this.faults |= bits; this.dropTrust(fresh & FAULT_BITS.ESTOP ? CFG.AXES : moving); this.forceStopAll(); this.hold.on = false; this.autoDrop('fault'); this.emit('FAULT ' + this.faultNames());
   }
   faultNames() { const n = []; for (const k in FAULT_BITS) if (this.faults & FAULT_BITS[k]) n.push(k); return n.length ? n.join(',') : 'NONE'; }
   state() { const axes = this.qaMode ? this.qaUnits : CFG.AXES; return this.faults ? 'FAULT' : this.homingActive ? 'HOMING' : (axes.length && axes.every(a => this.homed[a])) ? 'READY' : 'UNHOMED'; }
@@ -781,10 +784,11 @@ class MockDevice {
     const t = now(); const dt = Math.min((t - this.lastTick) / 1000, 0.25); this.lastTick = t;
     const inp = this.inputs(); let add = 0;
     if (!inp.estopOk) add |= FAULT_BITS.ESTOP;
-    if (this.unitOn('yaw') && !inp.yawPosOk) add |= FAULT_BITS['LIM_YAW+'];
-    if (this.unitOn('yaw') && !inp.yawNegOk) add |= FAULT_BITS['LIM_YAW-'];
-    if (this.unitOn('lift') && !inp.foldUpOk) add |= FAULT_BITS.LIM_FOLD_UP;
-    if (this.unitOn('lift') && !inp.foldDownOk) add |= FAULT_BITS.LIM_FOLD_DOWN;
+    // config.h LIMITS_STOP_MOTION: 운영 빌드는 리밋을 화면에만 보이고 멈추지 않는다. QA 빌드만 리밋을 지킨다.
+    if (this.limitOn('yaw') && !inp.yawPosOk) add |= FAULT_BITS['LIM_YAW+'];
+    if (this.limitOn('yaw') && !inp.yawNegOk) add |= FAULT_BITS['LIM_YAW-'];
+    if (this.limitOn('lift') && !inp.foldUpOk) add |= FAULT_BITS.LIM_FOLD_UP;
+    if (this.limitOn('lift') && !inp.foldDownOk) add |= FAULT_BITS.LIM_FOLD_DOWN;
     { const line = this.qaInputs(); if (line !== this.qaInputsShown) { this.qaInputsShown = line; this.emit(line); } }
     if (add & ~this.faults) this.latch(add);
     if (this.forced.estop) this.forced.estop = false;            // 비상정지는 순간 입력으로 흉내: 래치만 남는다
@@ -922,7 +926,7 @@ class MockDevice {
   c_stop() { this.autoDrop('stop'); this.stopAll(); this.emit('OK stopping'); }
   c_reset() {
     const i = this.inputs();
-    if (this.anyRunning() || (this.faults & FAULT_BITS.CONFIG) || !i.estopOk || (this.unitOn('yaw') && (!i.yawPosOk || !i.yawNegOk)) || (this.unitOn('lift') && (!i.foldUpOk || !i.foldDownOk))) return this.emit('ERR reset refused: inputs not healthy or motion running');
+    if (this.anyRunning() || (this.faults & FAULT_BITS.CONFIG) || !i.estopOk || (this.limitOn('yaw') && (!i.yawPosOk || !i.yawNegOk)) || (this.limitOn('lift') && (!i.foldUpOk || !i.foldDownOk))) return this.emit('ERR reset refused: inputs not healthy or motion running');
     this.faults = 0; this.emit('OK reset - all axes UNHOMED, re-home/zero required');
   }
   c_hb() {}
@@ -984,6 +988,10 @@ class MockDevice {
   c_home(a) {
     if (this.faults) return this.emit('ERR FAULT_LATCHED'); if (this.homingActive || this.anyRunning()) return this.emit('ERR BUSY');
     if (!CFG.A[a].hasHome) return this.emit('ERR NO_HOME_SENSOR_USE_ZERO');
+    if (CFG.A[a].manualHome) {   // 캐노피: 손으로 홀 센서 위에 올린 뒤 그 자리를 원점으로 잡는다
+      if (!this.homeSensor(a)) return this.emit('ERR NOT_AT_HOME_SENSOR');
+      this.off[a] = this.phys(a) - CFG.A[a].home; this.pos[a] = CFG.A[a].home; this.homed[a] = true; this.hold.on = false; return this.emit(`OK ${a} homed`);
+    }
     this.homeStart(a); this.emit('OK');
   }
   c_zero(a) {
@@ -999,7 +1007,7 @@ class MockDevice {
     if (this.running(a) && this.mv[a].kind !== 'jogv' && this.mv[a].kind !== 'hold') return this.emit('ERR BUSY');
     if (this.hold.on && a === 'canopy') { this.jogvSlew = s; this.jogvMask |= b; this.jogvLast[a] = now(); return; }
     const c = { ...CFG.A[a], jog: this.jogOf(a) };
-    const dir = s > 0 ? 1 : -1, speed = c.jog * Math.abs(s) * (a === 'lift' ? CFG.LIFT_JOGV_SCALE : 1);
+    const dir = s > 0 ? 1 : -1, speed = c.jog * Math.abs(s);
     if (speed * c.spu < 1) return this.emit('ERR OUT_OF_RANGE');
     const md = this.running(a) ? this.mv[a].dir : 0;
     if (md !== 0 && md !== dir) { this.stopMove(a); return; }
@@ -1291,6 +1299,7 @@ const Sticks = {
   axes: { L: ['yaw', 'reach'], R: ['canopy', 'lift'] },
   held: { L: null, R: null },                                            // { ptr, v: [x, y] }, x 오른쪽 +, y 위쪽 +
   sent: { yaw: 0, reach: 0, canopy: 0, lift: 0 },
+  scale: { yaw: 1, reach: 1, canopy: 1, lift: 1 },   // 축별 최대 속도(스틱 끝까지 밀었을 때), 슬라이더 10~100%
   shape(v) { const a = Math.abs(v); return a <= STICK_DEAD ? 0 : Math.sign(v) * Math.min(1, (a - STICK_DEAD) / (1 - STICK_DEAD)); },
   read(side, ev) {
     const r = $('stick' + side + 'Base').getBoundingClientRect(), hx = r.width / 2, hy = r.height / 2;
@@ -1315,7 +1324,15 @@ const Sticks = {
     App.dirty = true;
   },
   send(a, s, force) { const v = Number(fS(s)); if (v === 0 && this.sent[a] === 0 && !force) return; this.sent[a] = v; App.send('jogv ' + a + ' ' + fS(s)); },
-  tick() { for (const side of ['L', 'R']) { const h = this.held[side]; if (h) this.axes[side].forEach((a, i) => this.send(a, this.shape(h.v[i]))); } },
+  tick() { for (const side of ['L', 'R']) { const h = this.held[side]; if (h) this.axes[side].forEach((a, i) => this.send(a, this.shape(h.v[i]) * this.scale[a])); } },
+  bindSpeed() {
+    document.querySelectorAll('.stickSpeed input').forEach(inp => {
+      const a = inp.dataset.scale, saved = Number(localStorage.getItem('ats-speed-' + a));
+      if (saved >= 10 && saved <= 100) inp.value = String(saved);
+      const apply = () => { this.scale[a] = Number(inp.value) / 100; inp.nextElementSibling.textContent = inp.value + '%'; localStorage.setItem('ats-speed-' + a, inp.value); };
+      apply(); inp.addEventListener('input', apply);
+    });
+  },
   release() { this.held = { L: null, R: null }; for (const a of CFG.AXES) this.send(a, 0, true); App.dirty = true; },
   draw() {
     for (const side of ['L', 'R']) {
@@ -1366,6 +1383,7 @@ function homeBlocked(a) {
   if (st.state === 'HOMING') return '다른 원점을 잡는 중입니다';
   if (st.run.some(Boolean) || Holds.active) return '모든 축이 멈춘 뒤에 누르세요';
   if (a === 'reach' && !$('qaReachWired').checked) return '개별 조작 화면에서 슬라이딩 원점 스위치 연결을 먼저 체크하세요';
+  if (a === 'canopy' && st.qaInputs.ch !== '0') return '캐노피를 돌려 홀 센서가 감지(파랑)될 때 누르세요';
   return '';
 }
 const HOME_CMD = { yaw: 'home yaw', reach: 'home reach', canopy: 'home canopy', lift: 'zero lift' };
@@ -1377,18 +1395,13 @@ function sensorView(kind, raw) {
   return raw === '0' ? ['ok', '안 눌림'] : ['unk', '눌림/미연결'];
 }
 const Dbg = {
-  rows: {}, chips: {}, homes: {},
+  rows: {}, chips: {},
   build() {
     const ax = $('dbgAxes');
     for (const a of CFG.AXES) {
       const row = el('div', 'dbgAxis'), bar = el('span', 'dbgBar'), fill = el('i'), val = el('b', 'num'), cmd = el('span', 'num dbgCmd'), dot = el('em');
       bar.appendChild(fill); row.append(el('span', 'dbgName', CFG.A[a].label), bar, cmd, val, dot); ax.appendChild(row);
       this.rows[a] = { row, fill, val, cmd, dot };
-    }
-    const hg = $('dbgHome');
-    for (const [a, label] of [['yaw', '기둥 원점'], ['reach', '슬라이딩 원점'], ['canopy', '캐노피 원점'], ['lift', '접기 0 기록']]) {
-      const b = el('button', 'btn btn-sm dbgHomeBtn'); b.type = 'button'; b.id = 'dbgHome-' + a; b.append(el('i'), el('span', '', label));
-      b.addEventListener('click', () => { if (!homeBlocked(a)) App.send(HOME_CMD[a]); }); hg.appendChild(b); this.homes[a] = b;
     }
     const sg = $('dbgSensors');
     for (const [, , items] of Check.groups) for (const [key, name, pin, kind] of items) {
@@ -1408,11 +1421,6 @@ const Dbg = {
       r.cmd.textContent = s ? (s > 0 ? '+' : '') + s.toFixed(2) : '0';
       r.val.textContent = on ? f1(st.pos[a]) + ' ' + CFG.A[a].unit + (st.homed[i] ? '' : ' (원점 전)') : '—';
       r.dot.dataset.st = run ? 'run' : 'idle'; r.dot.textContent = run ? '동작' : '정지';
-    });
-    CFG.AXES.forEach((a, i) => {
-      const b = this.homes[a], why = homeBlocked(a), homing = on && st.state === 'HOMING' && st.phase !== 'IDLE' && !st.homed[i];
-      b.disabled = !!why; b.title = why || (a === 'lift' ? '현재 위치를 접기 0 mm로 기록합니다' : CFG.A[a].label + ' 원점을 잡습니다. 기구가 움직입니다');
-      b.dataset.st = on && st.homed[i] ? 'done' : homing ? 'busy' : 'none';
     });
     for (const key in this.chips) {
       const c = this.chips[key], [s, label] = sensorView(c.kind, live ? st.qaInputs[key] : undefined);
@@ -1460,7 +1468,7 @@ const Qa = {
     $('qaReachWired').addEventListener('change', () => { App.dirty = true; });
     $('qaHome').addEventListener('click', () => {
       const a = $('qaAxis').value;
-      App.send(a === 'lift' ? 'zero lift' : 'home ' + a);
+      App.send(HOME_CMD[a]);
     });
   },
   update() {
@@ -1480,8 +1488,8 @@ const Qa = {
     }
     $('qaAxis').disabled = st.conn !== 'on' || running || !!Holds.active || st.state === 'HOMING';
     Jog.update();
-    $('qaHome').textContent = a === 'lift' ? '현재 위치를 0 mm로 기록' : CFG.A[a].label + ' 원점 잡기 시작';
-    $('qaHome').disabled = !App.canJog() || !App.axisEnabled(a) || running || !!Holds.active || (a === 'reach' && !$('qaReachWired').checked);
+    $('qaHome').textContent = a === 'lift' ? '현재 위치를 0 mm로 기록' : a === 'canopy' ? '캐노피 여기가 0° (홀 감지 중일 때)' : CFG.A[a].label + ' 원점 잡기 시작';
+    { const why = homeBlocked(a); $('qaHome').disabled = !App.canJog() || !!why; $('qaHome').title = why; }
     $('qaLink').dataset.link = st.conn;
     $('qaLink').textContent = st.conn === 'on' ? (now() - st.lastS > 1500 ? 'BLE 신호 없음' : 'BLE 연결 · 상태 수신 중') : 'BLE 연결 안 됨';
     $('qaFaultInputs').hidden = !qa;
@@ -1508,7 +1516,6 @@ const Notice = {
         both ? '두 신호가 함께 열리면 스위치가 눌렸는지 선이 빠졌는지 기기가 구분하지 못합니다. 센서 점검에서 두 입력을 확인하세요.' : '아래 안내대로 원인을 확인한 뒤 고장을 해제하세요.', ['센서 점검 열기', 'check']];
     }
     if (st.state === 'HOMING') return ['warn', '원점을 잡는 중입니다', '기구가 스스로 움직입니다. 멈추려면 정지를 누르세요.'];
-    if (st.state === 'UNHOMED') return ['warn', '조작할 수 있습니다 · 원점 전이라 위치는 추정값입니다', '원점은 더보기의 원점·기준에서 잡습니다. 자동 운전은 원점을 잡은 뒤 켤 수 있습니다.', ['원점·기준', 'wiz']];
     if (st.auto.on) return ['ok', '자동 운전 중입니다', '수동으로 조작하면 자동 운전이 꺼집니다.'];
     return ['ok', '조작할 수 있습니다', '누르는 동안만 움직이고, 손을 떼면 멈춥니다.'];
   },
@@ -1642,6 +1649,7 @@ const UI = {
     $('gearBtn').classList.toggle('todo', on && st.state === 'UNHOMED');
     const autoOn = on && st.auto.on, sw = $('autoBtn');
     sw.disabled = !(on && st.qa === 'off' && st.state === 'READY'); sw.setAttribute('aria-checked', String(autoOn));
+    sw.hidden = !autoOn && sw.disabled;   // 수동 전용으로 쓸 때(원점 없음)는 자동 스위치를 감춘다
     for (const id of ['stickL', 'stickR']) $(id).classList.toggle('auto', autoOn);
     const line = autoOn ? Auto.text(st.auto) : '';
     if (line !== this.autoLine) {
@@ -1796,7 +1804,7 @@ link.onState = s => {
  * ===================================================================== */
 function init() {
   const st = App.st;
-  Panels.buildMove(); Qa.build(); Jog.build(); Check.build(); Dbg.build();
+  Panels.buildMove(); Qa.build(); Jog.build(); Check.build(); Dbg.build(); Sticks.bindSpeed();
   for (const side of ['L', 'R']) { const b = $('stick' + side + 'Base'); b.addEventListener('pointerdown', e => Sticks.down(e, side)); b.addEventListener('pointermove', e => Sticks.move(e)); }
   document.querySelectorAll('.hold').forEach(bindHold);
   // A failed/lost pointer capture must not leave a previous + hold transmitting forever.
