@@ -714,7 +714,8 @@ class MockDevice {
   }
   boot() {
     this.qaUnits = []; this.jogV = YAW_JOG.MAX; this.sensorLevels = {}; this.qaInputsShown = '';
-    this.fold = { up: { raw: false, pressed: false, since: 0, dir: 0 }, down: { raw: false, pressed: false, since: 0, dir: 0 }, stopShown: false };
+    const pair = () => ({ pos: { raw: false, pressed: false, since: 0, dir: 0 }, neg: { raw: false, pressed: false, since: 0, dir: 0 }, stopShown: false });
+    this.guards = { lift: pair(), yaw: pair() };
     this.pos = { yaw: 0, reach: 0, canopy: 0, lift: 0 };
     this.off = { yaw: -90, reach: 900, canopy: 40, lift: 0 };  // 물리값 = 표시값 + off (원점 센서: 요 −95°, 뻗기 600 mm, 캐노피 0°)
     this.mv = {}; for (const a of CFG.AXES) this.mv[a] = { target: null, speed: 0, dir: 0, kind: '' };
@@ -762,17 +763,19 @@ class MockDevice {
   phys(a) { return this.pos[a] + (this.off[a] || 0); }
   // 원점 센서(main.cpp homeSensorActive): 요 홀 −95° 이하, 뻗기 리밋 600 mm 이하, 캐노피 홀 0° 부근(한 바퀴마다)
   limitOn(a) { return this.qaMode && this.unitOn(a); }
-  // 접기 리밋(fold_guard.cpp와 같은 규칙): 80 ms 넘게 열려야 눌림, 눌릴 때 가던 방향만 막고(멈춰 있었으면 설정 방향),
-  // 둘 다 눌리면 양방향을 막는다. 풀리면 막힘도 풀린다. 고장으로 잠그지 않는다.
-  foldBlocks(dir) { const f = this.fold; if (!dir) return false; if (f.up.pressed && f.down.pressed) return true; return (f.up.pressed && f.up.dir === dir) || (f.down.pressed && f.down.dir === dir); }
-  guardFold(t, inp) {
-    const md = this.running('lift') ? this.mv.lift.dir : 0;
-    for (const [k, open, cfgDir] of [['up', !inp.foldUpOk, FOLD_UP_DIR], ['down', !inp.foldDownOk, -FOLD_UP_DIR]]) {
-      const s = this.fold[k]; if (open !== s.raw) { s.raw = open; s.since = t; }
-      if (s.raw !== s.pressed && t - s.since >= 80) { s.pressed = s.raw; s.dir = s.pressed ? (md || cfgDir) : 0; this.emit(`INFO fold ${k} ${s.pressed ? 'pressed' : 'released'}`); }
+  // 리밋 쌍(limit_guard.cpp와 같은 규칙): 80 ms 넘게 열려야 눌림, 눌릴 때 가던 방향만 막고(멈춰 있었으면 설정 방향),
+  // 둘 다 눌리면 양방향을 막는다. 풀리면 막힘도 풀린다. 고장으로 잠그지 않는다. 접기와 요(기둥 회전)에 쓴다.
+  limitBlocks(a, dir) { const g = this.guards[a]; if (!g || !dir) return false; if (g.pos.pressed && g.neg.pressed) return true; return (g.pos.pressed && g.pos.dir === dir) || (g.neg.pressed && g.neg.dir === dir); }
+  guardLimits(t, inp) {
+    for (const [a, posOpen, negOpen, posDir, name, posName, negName] of [['lift', !inp.foldUpOk, !inp.foldDownOk, FOLD_UP_DIR, 'fold', 'up', 'down'], ['yaw', !inp.yawPosOk, !inp.yawNegOk, 1, 'yaw', '+', '-']]) {
+      const g = this.guards[a], md = this.running(a) ? this.mv[a].dir : 0;
+      for (const [k, open, cfgDir, label] of [['pos', posOpen, posDir, posName], ['neg', negOpen, -posDir, negName]]) {
+        const s = g[k]; if (open !== s.raw) { s.raw = open; s.since = t; }
+        if (s.raw !== s.pressed && t - s.since >= 80) { s.pressed = s.raw; s.dir = s.pressed ? (md || cfgDir) : 0; this.emit(`INFO ${name} ${label} ${s.pressed ? 'pressed' : 'released'}`); }
+      }
+      if (md && this.limitBlocks(a, md)) { this.stopMove(a); this.jogvMask &= ~this.bit(a); if (!g.stopShown) this.emit(`INFO ${name} limit - ${a} stopped`); g.stopShown = true; }
+      else if (!md) g.stopShown = false;
     }
-    if (md && this.foldBlocks(md)) { this.stopMove('lift'); this.jogvMask &= ~this.bit('lift'); if (!this.fold.stopShown) this.emit('INFO fold limit - lift stopped'); this.fold.stopShown = true; }
-    else if (!md) this.fold.stopShown = false;
   }
   homeSensor(a) { const key = { yaw: 'yh', reach: 'rh', canopy: 'ch' }[a]; if (key in this.sensorLevels) return this.sensorLevels[key] === (a === 'reach' ? 1 : 0); const p = this.phys(a); if (a === 'yaw') return p <= -95; if (a === 'reach') return p <= 600; const d = ((p % 360) + 360) % 360; return d <= 0.5 || d >= 359.5; }
   inputs() { const y = this.phys('yaw'), l = this.phys('lift'); return { estopOk: !this.forced.estop, yawPosOk: !(this.forced.yawPos || y > 50), yawNegOk: !(this.forced.yawNeg || y < -100), foldUpOk: !(this.forced.foldUp || FOLD_UP_DIR * l > 100), foldDownOk: !(this.forced.foldDown || FOLD_UP_DIR * l < -10) }; }
@@ -811,7 +814,7 @@ class MockDevice {
     if (add & ~this.faults) this.latch(add);
     if (this.forced.estop) this.forced.estop = false;            // 비상정지는 순간 입력으로 흉내: 래치만 남는다
 
-    this.guardFold(t, inp);
+    this.guardLimits(t, inp);
     if (this.homingActive) this.homeTick();
     // 무신호 정지는 폰이 시킨 움직임만 대상이다. 자동이 스스로 움직이는 것은 세지 않는다.
     if (this.connected && ((!this.auto.on && this.anyRunning()) || this.homingActive) && t - this.lastRxMs > CFG.LINK_SILENCE_MS) {
@@ -1031,7 +1034,7 @@ class MockDevice {
     if (this.hold.on && a === 'canopy') { this.jogvSlew = s; this.jogvMask |= b; this.jogvLast[a] = now(); return; }
     const c = { ...CFG.A[a], jog: this.jogOf(a) };
     const dir = s > 0 ? 1 : -1, speed = c.jog * Math.abs(s);
-    if (a === 'lift' && this.foldBlocks(dir)) return this.emit('ERR OUT_OF_RANGE');
+    if (this.limitBlocks(a, dir)) return this.emit('ERR OUT_OF_RANGE');
     if (speed * c.spu < 1) return this.emit('ERR OUT_OF_RANGE');
     const md = this.running(a) ? this.mv[a].dir : 0;
     if (md !== 0 && md !== dir) { this.stopMove(a); return; }
@@ -1218,8 +1221,10 @@ const App = {
       this.toast((ko ? ko + ' · ' : '') + l, true);
     } else if (l.startsWith('FAULT ')) { st.faults = l.slice(6).split(','); st.state = 'FAULT'; this.toast('고장: ' + l.slice(6), true); }
     else if (/^INFO fold (up|down) pressed$/.test(l)) this.toast(`접기 ${l.includes(' up ') ? '위' : '아래'} 리밋이 눌렸습니다 · 반대로 밀면 빠집니다`, true);
-    else if (/^INFO fold (up|down) released$/.test(l)) { /* 표시는 센서 칩이 한다 */ }
+    else if (/^INFO yaw [+-] pressed$/.test(l)) this.toast(`기둥 회전 ${l.includes(' + ') ? '+' : '−'} 리밋이 눌렸습니다 · 반대로 돌리면 빠집니다`, true);
+    else if (/^INFO (fold (up|down)|yaw [+-]) released$/.test(l)) { /* 표시는 센서 칩이 한다 */ }
     else if (l === 'INFO fold limit - lift stopped') this.toast('접기 리밋에 닿아 접기를 멈췄습니다 · 반대로 밀면 빠집니다', true);
+    else if (l === 'INFO yaw limit - yaw stopped') this.toast('기둥 회전 리밋에 닿아 멈췄습니다 · 반대로 돌리면 빠집니다', true);
     else if (l.startsWith('INFO ')) { if (!Auto.info(l.slice(5))) this.toast(l.slice(5)); }
     else if (/^OK (yaw|reach|canopy) homed$/.test(l)) { const a = l.split(' ')[1]; this.toast(`${CFG.A[a].label} 원점 완료 (${CFG.A[a].home}${CFG.A[a].unit})`); }
     else if (l.startsWith('OK reset')) { this.toast(this.isQa() ? '고장 해제됨 — 시험할 축의 원점/기준을 다시 잡으세요' : '고장 해제됨 — 모든 축 원점을 다시 잡으세요'); st.recoverNote = ''; }
@@ -1557,7 +1562,7 @@ const Notice = {
 /* ---------- 센서 점검(읽기 전용): INFO qa in 원시 입력을 역할별로 묶어 말로 표시한다 ---------- */
 const Check = {
   groups: [
-    ['이동 한계 스위치', '접기 위·아래는 눌리면 그 방향 접기만 멈춥니다(반대로는 바로 빠짐). 기둥 회전 리밋은 표시만 합니다', [['yp', '기둥 회전 + 끝', 4, 'nc'], ['yn', '기둥 회전 − 끝', 14, 'nc'], ['fu', '접기 위', 16, 'nc'], ['fd', '접기 아래', 32, 'nc']]],
+    ['이동 한계 스위치', '눌리면 그 축의 그 방향만 멈춥니다. 반대로 밀면 바로 빠지고, 고장 해제는 필요 없습니다', [['yp', '기둥 회전 + 끝', 4, 'nc'], ['yn', '기둥 회전 − 끝', 14, 'nc'], ['fu', '접기 위', 16, 'nc'], ['fd', '접기 아래', 32, 'nc']]],
     ['비상정지', '열리면 모든 축이 멈춥니다', [['es', '비상정지 버튼', 33, 'nc']]],
     ['원점 센서', '원점을 잡을 때만 씁니다', [['yh', '기둥 회전 홀 센서', 34, 'hall'], ['ch', '캐노피 홀 센서', 35, 'hall'], ['rh', '슬라이딩 원점 스위치', 17, 'home']]],
   ],
